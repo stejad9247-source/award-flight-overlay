@@ -1,10 +1,11 @@
-"""Core domain / contract models for Phase 1 foundation."""
+"""Domain models and API contracts (OpenAPI source via FastAPI)."""
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime, time
 from enum import StrEnum
 from typing import Any, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field
 
@@ -28,14 +29,28 @@ class Cabin(StrEnum):
     PREMIUM_ECONOMY = "premium_economy"
     BUSINESS = "business"
     FIRST = "first"
-    UNKNOWN = "unknown"
+
+
+class TripType(StrEnum):
+    ONE_WAY = "one_way"
+    ROUND_TRIP = "round_trip"
+
+
+class SearchStatus(StrEnum):
+    """Ephemeral in-memory search job status (P2-T1; not persisted)."""
+
+    COMPLETED = "COMPLETED"
+    NO_RESULTS = "NO_RESULTS"
+    FAILED = "FAILED"
 
 
 class Segment(BaseModel):
-    origin: str = Field(min_length=3, max_length=3)
+    origin: str = Field(min_length=3, max_length=3, description="IATA airport code")
     destination: str = Field(min_length=3, max_length=3)
-    dep_local: datetime
-    arr_local: datetime
+    dep_local: datetime = Field(description="Local departure datetime (airport local)")
+    arr_local: datetime = Field(description="Local arrival datetime (airport local)")
+    dep_utc: datetime | None = Field(default=None, description="UTC departure when known")
+    arr_utc: datetime | None = Field(default=None, description="UTC arrival when known")
     marketing_carrier: str | None = None
     operating_carrier: str | None = None
     flight_number: str | None = None
@@ -43,23 +58,23 @@ class Segment(BaseModel):
 
 class NormalizedItinerary(BaseModel):
     segments: list[Segment] = Field(min_length=1)
-    cabin: Cabin = Cabin.UNKNOWN
+    cabin: Cabin
     stops: int = Field(ge=0)
     duration_minutes: int | None = Field(default=None, ge=0)
-    passenger_count: int | None = Field(default=None, ge=1)
-    host_id: str = "google_flights"
+    passenger_count: int = Field(ge=1)
+    host_id: str = "mock"
 
 
 class CashOffer(BaseModel):
+    """Placeholder for future cash comparison (not populated in P2-T1)."""
+
     amount: float = Field(ge=0)
     currency: str = Field(min_length=3, max_length=3)
-    itinerary: NormalizedItinerary
-    observed_at: datetime
+    itinerary: NormalizedItinerary | None = None
+    observed_at: datetime | None = None
 
 
 class ProviderCapabilities(BaseModel):
-    """Capability declaration for award-data providers."""
-
     provider_id: str
     display_name: str
     supported_search_fields: list[str]
@@ -73,12 +88,57 @@ class ProviderCapabilities(BaseModel):
 
 class DataProvenance(BaseModel):
     provider_id: str
+    provider_display_name: str
     observed_at: datetime
     ingest_method: Literal["mock", "manual_import", "api", "stub"]
     raw_ref: str | None = None
 
 
+class DepartureTimeWindow(BaseModel):
+    """Optional local-time preference window on the departure date."""
+
+    earliest_local: time | None = None
+    latest_local: time | None = None
+
+
+class CreateSearchRequest(BaseModel):
+    """Inbound search create body (pre-normalization)."""
+
+    origin: str = Field(description="Origin airport or metro code (e.g. JFK, NYC)")
+    destination: str = Field(description="Destination airport or metro code")
+    departure_date: date
+    return_date: date | None = None
+    trip_type: TripType
+    passenger_count: int = Field(default=1, ge=1, le=9)
+    cabin: str = Field(default="economy", description="Cabin label or alias")
+    min_award_seats: int = Field(default=1, ge=1, le=9)
+    departure_time_window: DepartureTimeWindow | None = None
+    transferable_currencies: list[str] = Field(default_factory=list)
+    preferred_programs: list[str] = Field(default_factory=list)
+
+
+class NormalizedSearchRequest(BaseModel):
+    origin: str
+    destination: str
+    departure_date: date
+    return_date: date | None = None
+    trip_type: TripType
+    passenger_count: int
+    cabin: Cabin
+    min_award_seats: int
+    departure_time_window: DepartureTimeWindow | None = None
+    transferable_currencies: list[str] = Field(default_factory=list)
+    preferred_programs: list[str] = Field(default_factory=list)
+
+
+class MatchResult(BaseModel):
+    verdict: MatchVerdict
+    confidence: float = Field(ge=0.0, le=1.0)
+    explanation: str
+
+
 class AwardOffer(BaseModel):
+    offer_id: str
     provider_id: str
     provider_display_name: str
     program: str
@@ -96,11 +156,40 @@ class AwardOffer(BaseModel):
     transfer_compatibility: dict[str, Any] | None = None
     source_metadata: dict[str, Any] = Field(default_factory=dict)
     provenance: DataProvenance
+    match: MatchResult
 
 
-class SearchRequest(BaseModel):
-    itinerary: NormalizedItinerary
-    cash: CashOffer | None = None
+class SearchResponse(BaseModel):
+    """Metadata for an ephemeral search job."""
+
+    search_id: UUID
+    status: SearchStatus
+    created_at: datetime
+    completed_at: datetime | None = None
+    request: NormalizedSearchRequest
+    provider_ids: list[str]
+    result_count: int = 0
+    error_code: str | None = None
+    error_message: str | None = None
+    notes: list[str] = Field(default_factory=list)
+
+
+class SearchResultsResponse(BaseModel):
+    search_id: UUID
+    status: SearchStatus
+    offers: list[AwardOffer]
+    cash_offers: list[CashOffer] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+    details: dict[str, Any] = Field(default_factory=dict)
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorBody
 
 
 class HealthResponse(BaseModel):
@@ -122,3 +211,11 @@ class ReadyDependency(BaseModel):
 class ReadyResponse(BaseModel):
     status: Literal["ready", "not_ready"]
     dependencies: list[ReadyDependency]
+
+
+# Backward-compatible alias used by older Phase 1 smoke helpers in tests.
+class SearchRequest(BaseModel):
+    """Deprecated internal shape; prefer NormalizedSearchRequest."""
+
+    itinerary: NormalizedItinerary
+    cash: CashOffer | None = None
