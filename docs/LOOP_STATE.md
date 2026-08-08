@@ -42,7 +42,7 @@ Persistent memory for the autonomous delivery loop. Update at the start and end 
 | `docker compose up -d --wait` | Pass (postgres + redis healthy) |
 | `GET /health` | `status=ok`, `bind_host=127.0.0.1`, pointsme=false |
 | `GET /ready` | `status=ready` (postgres+redis reachable) |
-| GitHub Actions | Workflow added; first run after push |
+| GitHub Actions | **Green** — run `31239693684` (JS + Python + Compose all pass) |
 
 ## Known limitations
 
