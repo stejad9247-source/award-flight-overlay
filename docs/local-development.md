@@ -44,7 +44,24 @@ Verify:
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8791/health
 Invoke-RestMethod http://127.0.0.1:8791/ready
+
+# Create a mock search (ephemeral in-memory job)
+$search = Invoke-RestMethod -Method POST -Uri http://127.0.0.1:8791/v1/searches `
+  -ContentType 'application/json' -Body (@{
+    origin = 'JFK'; destination = 'LAX'; departure_date = '2026-09-01'
+    trip_type = 'one_way'; cabin = 'economy'; passenger_count = 1; min_award_seats = 1
+  } | ConvertTo-Json)
+$search | ConvertTo-Json -Depth 6
+Invoke-RestMethod "http://127.0.0.1:8791/v1/searches/$($search.search_id)/results"
 ```
+
+Export OpenAPI after API contract changes:
+
+```powershell
+cd services\api
+uv run python scripts/export_openapi.py
+```
+
 
 ## Run web shell
 

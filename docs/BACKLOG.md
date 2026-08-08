@@ -40,14 +40,15 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ## Phase 2 — Core backend
 
-| ID | Task | Acceptance criteria |
-|----|------|---------------------|
-| P2-T1 | Itinerary normalization | Golden tests: raw → `NormalizedItinerary` |
-| P2-T2 | Matcher + explanations | Tests for MATCHED / POSSIBLE_MATCH / NO_MATCH; reasons persisted |
-| P2-T3 | CPP + recommendation | Formula tests; explanation strings; no calc when incomparable |
-| P2-T4 | `POST /v1/search` | OpenAPI documented; contract tests |
-| P2-T5 | Cache + rate limit | Redis TTL behavior tested with fakeredis or Compose |
-| P2-T6 | Export/delete hooks | Endpoints wipe/export user-owned data |
+| ID | Task | Acceptance criteria | Status |
+|----|------|---------------------|--------|
+| **P2-T1** | `/v1/searches` + normalization + mock orchestration | Resource endpoints; deterministic mock; golden fixtures; OpenAPI; stub MatchResult; no live providers | `[x]` |
+| P2-T2 | Real matcher + explanations | MATCHED / POSSIBLE_MATCH / NO_MATCH vs host itinerary fixtures; ADR-006 windows | `[ ]` next |
+| P2-T3 | CPP + recommendation | Formula tests; explanation strings; no calc when incomparable | `[ ]` |
+| P2-T4 | Persist search jobs | Postgres-backed search/results; replace ephemeral store | `[ ]` |
+| P2-T5 | Cache + rate limit | Redis TTL behavior tested with fakeredis or Compose | `[ ]` |
+| P2-T6 | Export/delete hooks | Endpoints wipe/export user-owned data | `[ ]` |
+| P2-T7 | OpenAPI→TS codegen | Replace hand-sync; keep drift CI | `[ ]` |
 
 ---
 

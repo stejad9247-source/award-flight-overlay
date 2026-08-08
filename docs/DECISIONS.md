@@ -87,6 +87,16 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
 - **Context:** LAN exposure increases attack surface.
 - **Decision:** Default bind `127.0.0.1`. Non-loopback bind requires explicit env override, requires `API_TOKEN`, and warning in UI/docs. No cloud deploy without separate approval.
 
+## ADR-011: Resource-oriented search API with ephemeral jobs
+
+- **Status:** Accepted (2026-08-08, P2-T1)
+- **Decision:** Use `POST /v1/searches`, `GET /v1/searches/{id}`, `GET /v1/searches/{id}/results`. P2-T1 completes synchronously via MockAwardProvider but returns search IDs and statuses (`COMPLETED` / `NO_RESULTS` / `FAILED`) suitable for future async jobs. State is in-memory only until Postgres persistence. Optional `Idempotency-Key` header is documented; keys are process-local.
+
+## ADR-012: OpenAPI hand-sync until codegen
+
+- **Status:** Accepted (temporary)
+- **Decision:** Export FastAPI schema to `packages/contracts/openapi.json`; keep hand-maintained TS types; CI drift test compares path/schema sets. Full OpenAPI→TS generation is a later task recorded in LOOP_STATE.
+
 ---
 
 ## Decision log index
@@ -103,3 +113,5 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
 | ADR-008 | Side Panel primary details UI | Accepted |
 | ADR-009 | points.me live | Rejected/Blocked |
 | ADR-010 | Bind 127.0.0.1 | Accepted |
+| ADR-011 | `/v1/searches` ephemeral jobs | Accepted |
+| ADR-012 | OpenAPI hand-sync until codegen | Accepted (temporary) |

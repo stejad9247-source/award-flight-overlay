@@ -29,7 +29,18 @@ pnpm --filter @afo/web dev
 
 - API health: http://127.0.0.1:8791/health  
 - API ready: http://127.0.0.1:8791/ready  
+- Searches: `POST http://127.0.0.1:8791/v1/searches`  
 - Web shell: http://127.0.0.1:3000  
+
+Example search:
+
+```powershell
+Invoke-RestMethod -Method POST -Uri http://127.0.0.1:8791/v1/searches -ContentType application/json -Body (@{
+  origin='JFK'; destination='LAX'; departure_date='2026-09-01'
+  trip_type='one_way'; cabin='economy'; passenger_count=1; min_award_seats=1
+} | ConvertTo-Json)
+```
+
 
 Full commands: [docs/local-development.md](docs/local-development.md) · Ops notes: [docs/RUNBOOK.md](docs/RUNBOOK.md)
 
