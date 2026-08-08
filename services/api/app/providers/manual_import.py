@@ -1,8 +1,8 @@
-"""Manual import provider stub — Phase 1 capability declaration only."""
+"""Manual import provider stub — Phase 1/2 capability declaration only."""
 
 from __future__ import annotations
 
-from app.models import AwardOffer, ProviderCapabilities, SearchRequest
+from app.models import AwardOffer, NormalizedSearchRequest, ProviderCapabilities
 
 
 class ManualImportProvider:
@@ -14,7 +14,7 @@ class ManualImportProvider:
         return ProviderCapabilities(
             provider_id=self.PROVIDER_ID,
             display_name=self.DISPLAY_NAME,
-            supported_search_fields=["origin", "destination", "dep_date", "cabin", "program"],
+            supported_search_fields=["origin", "destination", "departure_date", "cabin", "program"],
             freshness_ttl_seconds=86400,
             verification_quality="manual",
             deep_link_support=False,
@@ -26,7 +26,6 @@ class ManualImportProvider:
     def health(self) -> dict[str, str]:
         return {"status": "ok", "provider": self.PROVIDER_ID, "mode": "user_import"}
 
-    def search_awards(self, request: SearchRequest) -> list[AwardOffer]:
+    def search_awards(self, request: NormalizedSearchRequest) -> list[AwardOffer]:
         del request
-        # Import persistence arrives in Phase 4; Phase 1 returns empty.
         return []

@@ -8,15 +8,16 @@ import psycopg
 import redis
 from fastapi import Header, HTTPException, status
 
-from app.config import Settings, get_settings
+from app.config import get_settings
 from app.models import ReadyDependency
 
 
 def require_api_token(
     authorization: str | None = Header(default=None),
-    settings: Settings | None = None,
 ) -> None:
-    cfg = settings or get_settings()
+    """Optional bearer check. Do not accept Settings as a param — FastAPI would
+    treat the Pydantic model as a nested request body."""
+    cfg = get_settings()
     if cfg.api_token is None:
         return
     expected = f"Bearer {cfg.api_token}"
