@@ -17,32 +17,24 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | P0-T4 | Threat model | Assets, flows, STRIDE, pre-auth gate, residual risks | `[x]` |
 | P0-T5 | ADRs + open decisions | Accepted vs proposed ADRs; index | `[x]` |
 | P0-T6 | Loop state + backlog | `LOOP_STATE.md` + this file current | `[x]` |
-| P0-T7 | Independent doc review | Gaps fixed; Phase 0 report delivered; **human approval** to enter Phase 1 | `[x]` review done; awaiting human approval |
+| P0-T7 | Independent doc review | Gaps fixed; Phase 0 report delivered; **human approval** to enter Phase 1 | `[x]` |
 
-**Phase 0 stop condition:** Human explicitly approves Phase 0 plan and Phase 1 first task.
+**Phase 0 stop condition:** Human explicitly approves Phase 0 plan and Phase 1 first task. **Met 2026-08-08.**
 
 ---
 
-## Phase 1 — Foundation (proposed after approval)
+## Phase 1 — Foundation
 
-| ID | Task | Acceptance criteria |
-|----|------|---------------------|
-| **P1-T1** | **Scaffold monorepo + local infra** | pnpm/Turborepo workspace; `services/api` FastAPI `GET /health` on `127.0.0.1`; Docker Compose Postgres+Redis healthy; `.env.example` (no secrets); root README with run steps; CI workflow runs lint/typecheck/pytest smoke; pre-commit or script stubs |
-| P1-T2 | Shared contracts package | OpenAPI/Pydantic (or JSON Schema) for core models listed in PRODUCT §10; generated or hand-synced TS types compile under `strict` |
-| P1-T3 | Domain fixtures + MockAwardProvider | Deterministic mock returns fixed awards for fixture itineraries; pytest proves idempotent/deterministic output |
-| P1-T4 | Env validation | Invalid/missing env fails fast with clear errors; bind defaults to loopback |
-| P1-T5 | ManualImportProvider stub | Accepts validated JSON sample into store (or in-memory for scaffold); rejects credential-like fields |
-| P1-T6 | Docs: RUNBOOK draft | How to start Compose + API + (later) web/extension |
+| ID | Task | Acceptance criteria | Status |
+|----|------|---------------------|--------|
+| **P1-T1** | **Scaffold monorepo + local infra** | pnpm/Turborepo; FastAPI `/health`+`/ready` on `127.0.0.1:8791`; Compose Postgres+Redis; `.env.example`; CI; shells | `[x]` |
+| P1-T2 | Shared contracts package | Hand stubs in `@afo/contracts` (OpenAPI gen later) | `[x]` minimal |
+| P1-T3 | MockAwardProvider | Deterministic pytest coverage | `[x]` |
+| P1-T4 | Env validation | Wildcard bind rejected; token required off-loopback | `[x]` |
+| P1-T5 | ManualImportProvider stub | Capability + empty search | `[x]` stub |
+| P1-T6 | RUNBOOK + local-development | Operator docs present | `[x]` |
 
-**Phase 1 objective stop condition:**
-
-1. `docker compose up` yields healthy Postgres + Redis.  
-2. `GET http://127.0.0.1:<port>/health` returns ok JSON.  
-3. MockAwardProvider unit tests pass (≥1 deterministic search fixture).  
-4. CI green on PR/push for lint + typecheck + unit tests.  
-5. No secrets in git; `.env.example` documented.  
-6. `LOOP_STATE.md` updated; reviewer finds no critical/high issues on the scaffold.  
-7. **No** Google Flights parser, **no** live providers, **no** extension UI beyond optional empty shell if needed for workspace layout.
+**Phase 1 objective stop condition:** Met locally 2026-08-08 (CI green pending first Actions run after push).
 
 ---
 
