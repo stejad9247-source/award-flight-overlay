@@ -1,0 +1,105 @@
+# Architecture Decision Records (ADRs)
+
+**Status:** Phase 0 approved; Phase 1 in progress  
+**Last updated:** 2026-08-08
+
+Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
+
+---
+
+## ADR-001: Local-first modular monolith
+
+- **Status:** Accepted
+- **Context:** Personal tool; need fast iteration; avoid premature distributed systems.
+- **Decision:** pnpm/Turborepo monorepo with `apps/extension`, `apps/web`, `services/api` (+ worker as same deployable initially), shared `packages/*`. Postgres + Redis via Docker Compose.
+- **Consequences:** Simple local ops; worker extraction requires a later ADR if needed.
+
+## ADR-002: No live third-party award automation in MVP
+
+- **Status:** Accepted
+- **Context:** points.me / airline / Amex automation risks ToS and credential abuse.
+- **Decision:** MVP providers = Mock + ManualImport. Points.me and Official API are interfaces + mocks/templates only until a compliance ADR and human approval. Provider capability model declared early for future authorized providers.
+- **Consequences:** Award overlays in early demos use fixtures/imports; live inventory is a later phase.
+
+## ADR-003: Google Flights fixture-only testing
+
+- **Status:** Accepted
+- **Context:** Hitting live Google Flights in CI is brittle and may violate automation expectations.
+- **Decision:** Playwright and parser unit tests use **stored HTML fixtures** only. Manual human checks against live GF are optional and out of CI.
+- **Consequences:** Fixtures must be updated when the adapter is revised.
+
+## ADR-004: Fail closed on uncertain parse/match
+
+- **Status:** Accepted
+- **Context:** Misleading award prices are worse than no overlay.
+- **Decision:** Low parse confidence -> no overlay. `POSSIBLE_MATCH` -> details panel only; never a definitive compact row badge price. Stale/unconfirmed -> never show as confirmed availability. Time tolerance alone is never sufficient for a match.
+- **Consequences:** Coverage may be incomplete; trust is preserved.
+
+## ADR-005: Domain language split
+
+- **Status:** Accepted (2026-08-08)
+- **Context:** Matching/CPP could live in Python (API) and/or TypeScript.
+- **Decision:** Option 1 — keep domain logic in Python inside the FastAPI API; OpenAPI-generated TypeScript contracts for web and extension. No separate shared TypeScript domain package unless a real need emerges.
+- **Rationale:** Matching, ranking, valuation, provider normalization, and alerts are backend concerns; Python fits scoring/data/orchestration; generated types prevent contract drift.
+- **Consequences:** Extension/web consume API types; offline scoring in the extension is deferred.
+
+## ADR-006: Default recommendation thresholds and match windows
+
+- **Status:** Accepted (2026-08-08) as **configurable personal defaults**, not universal truths
+- **Decision:**
+  - Points likely better: estimated CPP >= **1.5** cents/pt
+  - Cash likely better: estimated CPP <= **1.0** cents/pt
+  - Compare manually: estimated CPP > 1.0 and < 1.5 cents/pt
+  - Default to **compare manually** whenever cash price, taxes/fees, award inventory, or itinerary matching is uncertain
+  - Show all CPP inputs and formula in UI; label every result as an **estimate**, not savings
+  - Thresholds stored in user preferences/config; per transfer currency/program later; MVP = global personal defaults
+  - Match windows: **+/- 30 minutes** when exact operating flight number matches; **+/- 60 minutes** when no flight number but route, date, cabin, and segment structure match
+  - Never treat time tolerance alone as a match
+  - Airport sequence, date, cabin, or segment-count mismatch fails MATCHED (may be POSSIBLE_MATCH only when explicitly classified)
+  - POSSIBLE_MATCH never shows a definitive award price in the compact Google Flights row badge
+
+## ADR-007: Local API authentication
+
+- **Status:** Accepted (2026-08-08)
+- **Decision:**
+  - Default bind `127.0.0.1`
+  - `API_TOKEN` optional for strictly loopback local development
+  - Implement `API_TOKEN` support from the beginning
+  - **Require** `API_TOKEN` if bind host changes from `127.0.0.1`, if a non-loopback origin is configured, or if a future remote deployment mode is enabled
+  - Never expose on `0.0.0.0` by default
+  - CORS allowlist: extension origin and local web-app origin only
+
+## ADR-008: Extension UI surface
+
+- **Status:** Accepted (2026-08-08)
+- **Decision:** Chrome **Side Panel** is the primary detailed experience. Compact non-invasive row badge; badge click opens/focuses side panel with full details. Popup only as fallback for platform constraints. Do **not** inject a large panel into the Google Flights page.
+
+## ADR-009: points.me live integration
+
+- **Status:** Rejected for MVP / Blocked
+- **Context:** No official integration path on file (`PROVIDER_COMPLIANCE.md` B-PM-001).
+- **Decision:** Do not implement live Mode C. Keep `PointsMeConnector` as interface + feature-flagged mock/stub only. No scraping, headless browsing, login automation, cookie access, credential storage, CAPTCHA handling, or rate-limit workarounds.
+- **Revisit when:** Human provides authorized docs and approval.
+
+## ADR-010: Binding and expose policy
+
+- **Status:** Accepted
+- **Context:** LAN exposure increases attack surface.
+- **Decision:** Default bind `127.0.0.1`. Non-loopback bind requires explicit env override, requires `API_TOKEN`, and warning in UI/docs. No cloud deploy without separate approval.
+
+---
+
+## Decision log index
+
+| ID | Title | Status |
+|----|-------|--------|
+| ADR-001 | Modular monolith | Accepted |
+| ADR-002 | No live award automation in MVP | Accepted |
+| ADR-003 | Fixture-only GF tests | Accepted |
+| ADR-004 | Fail closed | Accepted |
+| ADR-005 | Domain in Python + OpenAPI TS types | Accepted |
+| ADR-006 | CPP thresholds + match windows | Accepted (configurable defaults) |
+| ADR-007 | Local API auth / token rules | Accepted |
+| ADR-008 | Side Panel primary details UI | Accepted |
+| ADR-009 | points.me live | Rejected/Blocked |
+| ADR-010 | Bind 127.0.0.1 | Accepted |

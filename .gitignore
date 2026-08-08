@@ -1,0 +1,59 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg
+
+# Node / pnpm
+node_modules/
+.pnpm-store/
+.turbo/
+*.tsbuildinfo
+.next/
+out/
+coverage/
+apps/extension/dist/
+apps/web/.next/
+apps/web/out/
+
+# Docker / local data
+data/
+*.sqlite
+*.db
+docker-data/
+postgres-data/
+redis-data/
+
+# Logs
+*.log
+logs/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Test / tooling artifacts
+playwright-report/
+test-results/
+.nyc_output/
