@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Award Flight Overlay",
+  "version": "0.1.0",
+  "description": "Local-first cash vs award comparison helper (empty shell — Phase 1).",
+  "permissions": ["storage", "sidePanel"],
+  "host_permissions": [],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Award Flight Overlay",
+    "default_popup": "src/popup/index.html"
+  },
+  "side_panel": {
+    "default_path": "src/sidepanel/index.html"
+  },
+  "options_ui": {
+    "page": "src/popup/index.html",
+    "open_in_tab": true
+  }
+}
