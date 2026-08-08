@@ -110,8 +110,6 @@ importers:
         specifier: ^5.7.2
         version: 5.9.3
 
-  services/api: {}
-
 packages:
 
   '@babel/code-frame@7.29.7':
