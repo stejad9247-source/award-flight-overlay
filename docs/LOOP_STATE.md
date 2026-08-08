@@ -27,9 +27,11 @@ Persistent memory for the autonomous delivery loop.
 | Check | Result |
 |-------|--------|
 | `uv run pytest` | **31 passed** |
-| `uv run ruff check` | Pass |
-| JS format/lint/typecheck/build | Run after commits |
-| GitHub Actions | Pending push |
+| `uv run ruff check` / `ruff format --check` | Pass |
+| `pnpm format:check` / lint / typecheck / build | Pass |
+| Docker Compose (Postgres/Redis healthy on loopback) | Pass |
+| GitHub Actions | **success** — https://github.com/stejad9247-source/award-flight-overlay/actions/runs/31279935824 |
+| Independent security review | **PASS** — no critical/high |
 
 ## Known limitations
 
