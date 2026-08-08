@@ -1,0 +1,12 @@
+{
+  "name": "@afo/api",
+  "private": true,
+  "scripts": {
+    "dev": "uv run --python 3.12 uvicorn app.main:app --host 127.0.0.1 --port 8791 --reload",
+    "lint": "uv run --python 3.12 ruff check .",
+    "typecheck": "uv run --python 3.12 python -c \"import app.main; print('api import ok')\"",
+    "test": "uv run --python 3.12 pytest -q",
+    "format": "uv run --python 3.12 ruff format .",
+    "build": "uv run --python 3.12 python -c \"import app.main; print('api build ok')\""
+  }
+}
