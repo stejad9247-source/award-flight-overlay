@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: afo-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: afo
+      POSTGRES_PASSWORD: afo
+      POSTGRES_DB: award_flight_overlay
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - afo_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U afo -d award_flight_overlay']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: afo-redis
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - afo_redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  afo_pg_data:
+  afo_redis_data:
