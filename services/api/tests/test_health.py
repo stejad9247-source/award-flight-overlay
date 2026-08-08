@@ -2,31 +2,12 @@
 
 from __future__ import annotations
 
-import os
-
 import pytest
-from fastapi.testclient import TestClient
 
-# Ensure settings load with loopback defaults before importing app.
-os.environ.setdefault("APP_ENV", "test")
-os.environ.setdefault("API_HOST", "127.0.0.1")
-os.environ.pop("API_TOKEN", None)
-
-from app.config import Settings, clear_settings_cache  # noqa: E402
-from app.main import app  # noqa: E402
+from app.config import Settings
 
 
-@pytest.fixture(autouse=True)
-def _reset_settings():
-    clear_settings_cache()
-    yield
-    clear_settings_cache()
-
-
-client = TestClient(app)
-
-
-def test_health_ok():
+def test_health_ok(client):
     res = client.get("/health")
     assert res.status_code == 200
     body = res.json()

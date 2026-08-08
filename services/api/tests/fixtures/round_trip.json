@@ -1,0 +1,17 @@
+{
+  "request": {
+    "origin": "JFK",
+    "destination": "LAX",
+    "departure_date": "2026-10-01",
+    "return_date": "2026-10-08",
+    "trip_type": "round_trip",
+    "passenger_count": 2,
+    "cabin": "economy",
+    "min_award_seats": 2
+  },
+  "expect": {
+    "status": "COMPLETED",
+    "min_offers": 1,
+    "trip_type": "round_trip"
+  }
+}

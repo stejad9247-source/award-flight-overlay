@@ -1,0 +1,15 @@
+{
+  "request": {
+    "origin": "JFK",
+    "destination": "ZZZ",
+    "departure_date": "2026-09-01",
+    "trip_type": "one_way",
+    "passenger_count": 1,
+    "cabin": "economy",
+    "min_award_seats": 1
+  },
+  "expect": {
+    "status": "NO_RESULTS",
+    "min_offers": 0
+  }
+}

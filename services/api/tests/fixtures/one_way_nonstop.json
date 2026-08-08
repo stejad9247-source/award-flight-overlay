@@ -1,0 +1,21 @@
+{
+  "request": {
+    "origin": "jfk",
+    "destination": "lax",
+    "departure_date": "2026-09-01",
+    "return_date": null,
+    "trip_type": "one_way",
+    "passenger_count": 1,
+    "cabin": "economy",
+    "min_award_seats": 1,
+    "transferable_currencies": ["Amex MR"],
+    "preferred_programs": ["AA AAdvantage"]
+  },
+  "expect": {
+    "status": "COMPLETED",
+    "min_offers": 1,
+    "stops": 0,
+    "verification_status": "ESTIMATED",
+    "match_verdict": "MATCHED"
+  }
+}

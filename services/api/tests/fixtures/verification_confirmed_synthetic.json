@@ -1,0 +1,16 @@
+{
+  "request": {
+    "origin": "JFK",
+    "destination": "DFW",
+    "departure_date": "2026-09-07",
+    "trip_type": "one_way",
+    "passenger_count": 1,
+    "cabin": "economy",
+    "min_award_seats": 1
+  },
+  "expect": {
+    "status": "COMPLETED",
+    "verification_status": "CONFIRMED",
+    "note": "Synthetic mock label only — not live inventory confirmation"
+  }
+}
