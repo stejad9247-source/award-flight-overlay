@@ -66,7 +66,7 @@ Persistent memory for the autonomous delivery loop. Update at the start and end 
 |----|------|----------|-------|
 | B-PM-001 | points.me live | High (for live awards) | Still blocked; stub only |
 | PORT | Local 8787 conflict | Low | Mitigated by defaulting to 8791 |
-| CI | First Actions run pending push | Low | Verify after push |
+| CI | Node 20 deprecation annotations on Actions | Low | Harmless; can bump action majors later |
 
 ## Next smallest safe task (Phase 2 proposal)
 
