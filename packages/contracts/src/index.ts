@@ -50,6 +50,7 @@ export interface MatchResult {
   verdict: MatchVerdict;
   confidence: number;
   explanation: string;
+  signals: string[];
 }
 
 export interface DataProvenance {
@@ -70,6 +71,31 @@ export interface Segment {
   marketing_carrier?: string | null;
   operating_carrier?: string | null;
   flight_number?: string | null;
+}
+
+export interface NormalizedItinerary {
+  segments: Segment[];
+  cabin: Cabin;
+  stops: number;
+  duration_minutes?: number | null;
+  passenger_count: number;
+  host_id?: string;
+}
+
+export interface MatchCompareRequest {
+  host_itinerary: NormalizedItinerary;
+  offers: AwardOffer[];
+  cabin_flexible?: boolean;
+}
+
+export interface OfferMatchComparison {
+  offer_id: string;
+  match: MatchResult;
+}
+
+export interface MatchCompareResponse {
+  results: OfferMatchComparison[];
+  notes: string[];
 }
 
 export interface AwardOffer {
