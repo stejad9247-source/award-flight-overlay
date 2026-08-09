@@ -23,7 +23,10 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8791, ge=1, le=65535)
     api_token: str | None = None
 
-    cors_origins: str = "http://127.0.0.1:3000,http://localhost:3000"
+    cors_origins: str = (
+        "http://127.0.0.1:3000,http://localhost:3000,"
+        "chrome-extension://*"
+    )
 
     database_url: str = "postgresql+psycopg://afo:afo@127.0.0.1:5432/award_flight_overlay"
     redis_url: str = "redis://127.0.0.1:6379/0"

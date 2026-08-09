@@ -144,7 +144,12 @@
         "type": "object"
       },
       "Cabin": {
-        "enum": ["economy", "premium_economy", "business", "first"],
+        "enum": [
+          "economy",
+          "premium_economy",
+          "business",
+          "first"
+        ],
         "title": "Cabin",
         "type": "string"
       },
@@ -185,8 +190,60 @@
             "title": "Observed At"
           }
         },
-        "required": ["amount", "currency"],
+        "required": [
+          "amount",
+          "currency"
+        ],
         "title": "CashOffer",
+        "type": "object"
+      },
+      "ClientLogRequest": {
+        "properties": {
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "event": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Event",
+            "type": "string"
+          },
+          "source": {
+            "default": "extension",
+            "maxLength": 64,
+            "title": "Source",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "event"
+        ],
+        "title": "ClientLogRequest",
+        "type": "object"
+      },
+      "ClientLogResponse": {
+        "properties": {
+          "ok": {
+            "default": true,
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "title": "ClientLogResponse",
         "type": "object"
       },
       "CreateSearchRequest": {
@@ -267,14 +324,24 @@
             "$ref": "#/components/schemas/TripType"
           }
         },
-        "required": ["origin", "destination", "departure_date", "trip_type"],
+        "required": [
+          "origin",
+          "destination",
+          "departure_date",
+          "trip_type"
+        ],
         "title": "CreateSearchRequest",
         "type": "object"
       },
       "DataProvenance": {
         "properties": {
           "ingest_method": {
-            "enum": ["mock", "manual_import", "api", "stub"],
+            "enum": [
+              "mock",
+              "manual_import",
+              "api",
+              "stub"
+            ],
             "title": "Ingest Method",
             "type": "string"
           },
@@ -303,7 +370,12 @@
             "title": "Raw Ref"
           }
         },
-        "required": ["provider_id", "provider_display_name", "observed_at", "ingest_method"],
+        "required": [
+          "provider_id",
+          "provider_display_name",
+          "observed_at",
+          "ingest_method"
+        ],
         "title": "DataProvenance",
         "type": "object"
       },
@@ -354,7 +426,10 @@
             "type": "string"
           }
         },
-        "required": ["code", "message"],
+        "required": [
+          "code",
+          "message"
+        ],
         "title": "ErrorBody",
         "type": "object"
       },
@@ -364,7 +439,9 @@
             "$ref": "#/components/schemas/ErrorBody"
           }
         },
-        "required": ["error"],
+        "required": [
+          "error"
+        ],
         "title": "ErrorResponse",
         "type": "object"
       },
@@ -418,7 +495,14 @@
             "type": "string"
           }
         },
-        "required": ["status", "service", "env", "bind_host", "auth_required", "providers"],
+        "required": [
+          "status",
+          "service",
+          "env",
+          "bind_host",
+          "auth_required",
+          "providers"
+        ],
         "title": "HealthResponse",
         "type": "object"
       },
@@ -443,7 +527,10 @@
             "type": "array"
           }
         },
-        "required": ["host_itinerary", "offers"],
+        "required": [
+          "host_itinerary",
+          "offers"
+        ],
         "title": "MatchCompareRequest",
         "type": "object"
       },
@@ -464,7 +551,9 @@
             "type": "array"
           }
         },
-        "required": ["results"],
+        "required": [
+          "results"
+        ],
         "title": "MatchCompareResponse",
         "type": "object"
       },
@@ -493,12 +582,20 @@
             "$ref": "#/components/schemas/MatchVerdict"
           }
         },
-        "required": ["verdict", "confidence", "explanation"],
+        "required": [
+          "verdict",
+          "confidence",
+          "explanation"
+        ],
         "title": "MatchResult",
         "type": "object"
       },
       "MatchVerdict": {
-        "enum": ["MATCHED", "POSSIBLE_MATCH", "NO_MATCH"],
+        "enum": [
+          "MATCHED",
+          "POSSIBLE_MATCH",
+          "NO_MATCH"
+        ],
         "title": "MatchVerdict",
         "type": "string"
       },
@@ -543,7 +640,12 @@
             "type": "integer"
           }
         },
-        "required": ["segments", "cabin", "stops", "passenger_count"],
+        "required": [
+          "segments",
+          "cabin",
+          "stops",
+          "passenger_count"
+        ],
         "title": "NormalizedItinerary",
         "type": "object"
       },
@@ -635,7 +737,10 @@
             "type": "string"
           }
         },
-        "required": ["offer_id", "match"],
+        "required": [
+          "offer_id",
+          "match"
+        ],
         "title": "OfferMatchComparison",
         "type": "object"
       },
@@ -688,7 +793,12 @@
             "type": "array"
           },
           "verification_quality": {
-            "enum": ["confirmed", "estimated", "cached", "manual"],
+            "enum": [
+              "confirmed",
+              "estimated",
+              "cached",
+              "manual"
+            ],
             "title": "Verification Quality",
             "type": "string"
           }
@@ -714,7 +824,9 @@
             "type": "array"
           }
         },
-        "required": ["providers"],
+        "required": [
+          "providers"
+        ],
         "title": "ProvidersResponse",
         "type": "object"
       },
@@ -733,7 +845,11 @@
             "type": "boolean"
           }
         },
-        "required": ["name", "ok", "detail"],
+        "required": [
+          "name",
+          "ok",
+          "detail"
+        ],
         "title": "ReadyDependency",
         "type": "object"
       },
@@ -747,12 +863,18 @@
             "type": "array"
           },
           "status": {
-            "enum": ["ready", "not_ready"],
+            "enum": [
+              "ready",
+              "not_ready"
+            ],
             "title": "Status",
             "type": "string"
           }
         },
-        "required": ["status", "dependencies"],
+        "required": [
+          "status",
+          "dependencies"
+        ],
         "title": "ReadyResponse",
         "type": "object"
       },
@@ -829,7 +951,13 @@
             "$ref": "#/components/schemas/SearchStatus"
           }
         },
-        "required": ["search_id", "status", "created_at", "request", "provider_ids"],
+        "required": [
+          "search_id",
+          "status",
+          "created_at",
+          "request",
+          "provider_ids"
+        ],
         "title": "SearchResponse",
         "type": "object"
       },
@@ -865,13 +993,21 @@
             "$ref": "#/components/schemas/SearchStatus"
           }
         },
-        "required": ["search_id", "status", "offers"],
+        "required": [
+          "search_id",
+          "status",
+          "offers"
+        ],
         "title": "SearchResultsResponse",
         "type": "object"
       },
       "SearchStatus": {
         "description": "Ephemeral in-memory search job status (P2-T1; not persisted).",
-        "enum": ["COMPLETED", "NO_RESULTS", "FAILED"],
+        "enum": [
+          "COMPLETED",
+          "NO_RESULTS",
+          "FAILED"
+        ],
         "title": "SearchStatus",
         "type": "string"
       },
@@ -962,12 +1098,20 @@
             "type": "string"
           }
         },
-        "required": ["origin", "destination", "dep_local", "arr_local"],
+        "required": [
+          "origin",
+          "destination",
+          "dep_local",
+          "arr_local"
+        ],
         "title": "Segment",
         "type": "object"
       },
       "TripType": {
-        "enum": ["one_way", "round_trip"],
+        "enum": [
+          "one_way",
+          "round_trip"
+        ],
         "title": "TripType",
         "type": "string"
       },
@@ -1003,12 +1147,22 @@
             "type": "string"
           }
         },
-        "required": ["loc", "msg", "type"],
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
         "title": "ValidationError",
         "type": "object"
       },
       "VerificationStatus": {
-        "enum": ["CONFIRMED", "CACHED", "ESTIMATED", "STALE", "NOT_FOUND"],
+        "enum": [
+          "CONFIRMED",
+          "CACHED",
+          "ESTIMATED",
+          "STALE",
+          "NOT_FOUND"
+        ],
         "title": "VerificationStatus",
         "type": "string"
       }
@@ -1067,7 +1221,9 @@
           }
         },
         "summary": "Health",
-        "tags": ["system"]
+        "tags": [
+          "system"
+        ]
       }
     },
     "/ready": {
@@ -1116,7 +1272,99 @@
           }
         },
         "summary": "Ready",
-        "tags": ["system"]
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/v1/client-logs": {
+      "post": {
+        "description": "Accept sanitized diagnostics. Never store raw HTML or secrets.",
+        "operationId": "ingest_client_log_v1_client_logs_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClientLogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientLogResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Structured application error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dependency/provider unavailable"
+          }
+        },
+        "summary": "Ingest Client Log",
+        "tags": [
+          "diagnostics"
+        ]
       }
     },
     "/v1/matches": {
@@ -1196,7 +1444,9 @@
           }
         },
         "summary": "Compare host itinerary to award offers",
-        "tags": ["matches"]
+        "tags": [
+          "matches"
+        ]
       }
     },
     "/v1/providers": {
@@ -1274,7 +1524,9 @@
           }
         },
         "summary": "List Providers",
-        "tags": ["providers"]
+        "tags": [
+          "providers"
+        ]
       }
     },
     "/v1/searches": {
@@ -1368,7 +1620,9 @@
           }
         },
         "summary": "Create a search (sync mock orchestration)",
-        "tags": ["searches"]
+        "tags": [
+          "searches"
+        ]
       }
     },
     "/v1/searches/{search_id}": {
@@ -1448,7 +1702,9 @@
           }
         },
         "summary": "Get search metadata/status",
-        "tags": ["searches"]
+        "tags": [
+          "searches"
+        ]
       }
     },
     "/v1/searches/{search_id}/results": {
@@ -1528,7 +1784,9 @@
           }
         },
         "summary": "Get normalized search results",
-        "tags": ["searches"]
+        "tags": [
+          "searches"
+        ]
       }
     }
   }

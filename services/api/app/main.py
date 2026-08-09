@@ -19,7 +19,7 @@ from app.models import (
 from app.providers.manual_import import ManualImportProvider
 from app.providers.mock import MockAwardProvider
 from app.providers.pointsme_stub import PointsMeConnector
-from app.routers import matches, searches
+from app.routers import client_logs, matches, searches
 
 settings = get_settings()
 
@@ -45,7 +45,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
+    allow_origins=[o for o in settings.cors_origin_list if not o.endswith("://*")],
+    allow_origin_regex=r"chrome-extension://.*",
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
@@ -54,6 +55,7 @@ app.add_middleware(
 app.add_exception_handler(AppError, app_error_handler)
 app.include_router(searches.router)
 app.include_router(matches.router)
+app.include_router(client_logs.router)
 
 
 def custom_openapi():
