@@ -17,7 +17,7 @@ Source of truth for assumptions: `services/api/app/normalize.py`.
 
 ## Mock segment timestamps
 
-Mock provider emits airport-local datetimes and sets `dep_utc`/`arr_utc` by treating local clock as UTC. This is a **synthetic fixture limitation** until a real airport timezone table exists.
+Mock provider emits airport-local datetimes and derives `dep_utc`/`arr_utc` via the offline airport timezone table (`airportsdata` + `app/airports_tz.py`). Matcher comparisons prefer `dep_utc` + origin IANA TZ over assuming UTC≈local.
 
 ## Errors
 

@@ -97,6 +97,21 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
 - **Status:** Accepted (temporary)
 - **Decision:** Export FastAPI schema to `packages/contracts/openapi.json`; keep hand-maintained TS types; CI drift test compares path/schema sets. Full OpenAPI→TS generation is a later task recorded in LOOP_STATE.
 
+## ADR-013: Explainable matcher scoring (P2-T2)
+
+- **Status:** Accepted (2026-08-09)
+- **Context:** ADR-006 defines windows; P2-T2 needs deterministic verdict rules.
+- **Decision:**
+  - Hard filters (any fail → `NO_MATCH`): OD airports, local travel date at origin, segment count, connecting-airport sequence, cabin (unless `cabin_flexible=true`).
+  - Exact flight number + local dep Δ ≤ **30 min** → may be `MATCHED` (confidence ~0.9+).
+  - Missing flight number + local dep Δ ≤ **60 min** → `POSSIBLE_MATCH` only; time proximity never yields `MATCHED`.
+  - Exact flight number + local dep Δ > 30 min → `NO_MATCH`.
+  - Codeshare: prefer **operating** carrier when known; record marketing differences in signals.
+  - Arrival time is corroborating only (±60 soft bonus).
+  - Offline airport TZ via `airportsdata`; unknown IATA → never `MATCHED` (fail closed to `POSSIBLE_MATCH` with explicit signal).
+  - Local times for windows are derived from `dep_utc` + airport TZ when UTC is present.
+- **API:** `POST /v1/matches` accepts host `NormalizedItinerary` + offers (no DOM).
+
 ---
 
 ## Decision log index
@@ -115,3 +130,4 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
 | ADR-010 | Bind 127.0.0.1 | Accepted |
 | ADR-011 | `/v1/searches` ephemeral jobs | Accepted |
 | ADR-012 | OpenAPI hand-sync until codegen | Accepted (temporary) |
+| ADR-013 | Explainable matcher scoring | Accepted |

@@ -6,59 +6,56 @@ Persistent memory for the autonomous delivery loop.
 
 | Field | Value |
 |-------|-------|
-| Timestamp (UTC) | 2026-08-08T21:40:00Z |
+| Timestamp (UTC) | 2026-08-09T05:00:00Z |
 | Branch | `main` |
-| Phase | **2 — P2-T1 complete; awaiting approval for next task** |
-| Current goal | Stop after P2-T1 reviewer pass |
+| Phase | **2 — P2-T2 complete; awaiting approval** |
+| Current goal | Stop after P2-T2 reviewer pass |
 
 ## Completed work
 
 - [x] Phase 0 docs + Phase 1 scaffold
-- [x] P2-T1 resource-oriented searches API (`POST/GET /v1/searches`, `GET .../results`)
-- [x] Normalization + structured errors
-- [x] MockAwardProvider orchestration only (PointsMe not invoked)
-- [x] Stub MatchResult with explanation + confidence
-- [x] Golden fixtures + pytest (31 passed)
-- [x] OpenAPI export + drift test vs `packages/contracts/openapi.json`
-- [x] Hand-synced TypeScript contracts
+- [x] P2-T1 resource-oriented searches API
+- [x] P2-T2 offline airport TZ (`airportsdata`) + explainable matcher
+- [x] `POST /v1/matches` host itinerary vs award offers
+- [x] Golden match fixtures (10 scenarios) + TZ unit tests
+- [x] ADR-013 scoring rules; mock search no longer claims MATCHED
+- [x] OpenAPI export + hand-synced TS (`MatchResult.signals`, match compare types)
 
 ## Test status
 
 | Check | Result |
 |-------|--------|
-| `uv run pytest` | **31 passed** |
-| `uv run ruff check` / `ruff format --check` | Pass |
-| `pnpm format:check` / lint / typecheck / build | Pass |
-| Docker Compose (Postgres/Redis healthy on loopback) | Pass |
-| GitHub Actions | **success** — https://github.com/stejad9247-source/award-flight-overlay/actions/runs/31279935824 |
-| Independent security review | **PASS** — no critical/high |
+| `uv run pytest` | **46 passed** |
+| `uv run ruff check` / format | Pass (pending final gate) |
+| `pnpm format/lint/typecheck/build` | Pending final gate |
+| Docker Compose health | Pending final gate |
+| GitHub Actions | Pending push |
+| Independent security review | Pending |
 
 ## Known limitations
 
-- Search state is **ephemeral in-memory** (single process); not multi-worker safe.
-- Match verdicts are **stubs** (no Google Flights host matching).
-- Mock `CONFIRMED`/`CACHED`/`STALE` statuses are synthetic fixture labels; default real posture is ESTIMATED.
-- Airport TZ table not implemented (mock UTC≈local).
-- OpenAPI→TypeScript codegen not automated yet.
+- Search state remains **ephemeral in-memory**.
+- Host itinerary must be **provided in the API payload** (no Google Flights DOM parsing yet).
+- Matcher is not wired into the extension UI.
+- OpenAPI→TypeScript codegen still hand-synced (ADR-012); drift CI covers path/schema sets.
+- Airport TZ uses `airportsdata`; unknown IATA fail-closed to POSSIBLE_MATCH.
 
 ## Deferred / next task (do not start)
 
-**P2-T2 (proposed):** Real explainable matcher against a host `NormalizedItinerary` (still fixture-driven; no GF DOM). Wire match hard-filters + time windows from ADR-006. Still no extension UI.
+**P2-T3 (proposed):** Google Flights DOM parsing **risk-spike** — fixture-driven content-script parser answering (1) can route/date/time/price be extracted from saved GF HTML, (2) selector stability, (3) can a fixture award offer be matched via the P2-T2 matcher. Report findings before any extension UI.
 
-**Later:** Automate OpenAPI→TypeScript generation (replace hand sync + strengthen drift CI).
+**Later:** OpenAPI→TS codegen; CPP (now backlog P2-T4); persistence.
 
-## Reviewer notes (P2-T1)
+## Scoring decisions (ADR-013)
 
-- No live providers, scraping, credentials, or GF host permissions added.
-- API token dependency bug fixed (Settings was incorrectly parsed as body).
-- Endpoint naming is `/v1/searches` (resource-oriented), not `/v1/search`.
-- Mock offers always carry provenance, freshness, verification, confidence, match.explanation.
-
-**Verdict:** No critical/high security/compliance/contract issues for P2-T1 scope.
+- No flight number + within ±60 → **POSSIBLE_MATCH** (never MATCHED from time alone).
+- Flight number + within ±30 → **MATCHED** when hard filters pass.
+- Flight number + outside ±30 → **NO_MATCH**.
+- Unknown airport TZ → never **MATCHED**.
 
 ## History
 
 | When (UTC) | Event |
 |------------|-------|
-| 2026-08-08 | Phase 1 CI green |
-| 2026-08-08 | Phase 1 approved; P2-T1 implemented |
+| 2026-08-08 | Phase 1 CI green; P2-T1 approved |
+| 2026-08-09 | P2-T2 matcher + airport TZ implemented |

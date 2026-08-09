@@ -43,12 +43,13 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | ID | Task | Acceptance criteria | Status |
 |----|------|---------------------|--------|
 | **P2-T1** | `/v1/searches` + normalization + mock orchestration | Resource endpoints; deterministic mock; golden fixtures; OpenAPI; stub MatchResult; no live providers | `[x]` |
-| P2-T2 | Real matcher + explanations | MATCHED / POSSIBLE_MATCH / NO_MATCH vs host itinerary fixtures; ADR-006 windows | `[ ]` next |
-| P2-T3 | CPP + recommendation | Formula tests; explanation strings; no calc when incomparable | `[ ]` |
-| P2-T4 | Persist search jobs | Postgres-backed search/results; replace ephemeral store | `[ ]` |
-| P2-T5 | Cache + rate limit | Redis TTL behavior tested with fakeredis or Compose | `[ ]` |
-| P2-T6 | Export/delete hooks | Endpoints wipe/export user-owned data | `[ ]` |
-| P2-T7 | OpenAPI→TS codegen | Replace hand-sync; keep drift CI | `[ ]` |
+| **P2-T2** | Explainable matcher + offline airport TZ | Host `NormalizedItinerary` vs offers; ADR-006/013; TZ fail-closed; `POST /v1/matches` | `[x]` |
+| P2-T3 | Google Flights DOM parse risk-spike | Fixture HTML only: extract route/date/time/price; selector stability; match via P2-T2; report before UI | `[ ]` next |
+| P2-T4 | CPP + recommendation | Formula tests; explanation strings; no calc when incomparable | `[ ]` |
+| P2-T5 | Persist search jobs | Postgres-backed search/results; replace ephemeral store | `[ ]` |
+| P2-T6 | Cache + rate limit | Redis TTL behavior tested with fakeredis or Compose | `[ ]` |
+| P2-T7 | Export/delete hooks | Endpoints wipe/export user-owned data | `[ ]` |
+| P2-T8 | OpenAPI→TS codegen | Replace hand-sync; keep drift CI | `[ ]` |
 
 ---
 
