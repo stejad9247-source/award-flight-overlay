@@ -26,7 +26,8 @@ Persistent memory for the autonomous delivery loop.
 | Email-leak SAMPLE redaction | Fails as designed (exit 1) |
 | `uv run pytest` | **46 passed** |
 | ruff / pnpm format/lint/typecheck/build | Pass |
-| GitHub Actions | Pending push |
+| GitHub Actions | **success** ? https://github.com/stejad9247-source/award-flight-overlay/actions/runs/31296107671 |
+| Independent review | **PASS** ? no critical/high |
 
 ## Known limitations
 
