@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "lint": "echo \"@afo/extension: lint via typecheck in Phase 1\"",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"@afo/extension: no parser tests in Phase 1 empty shell\""
+    "test": "node --test tests/validate-fixtures.test.mjs",
+    "fixtures:validate": "node scripts/validate-fixtures.mjs"
   },
   "dependencies": {
     "@afo/config": "workspace:*",
@@ -21,6 +22,7 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "ajv": "^8.17.1",
     "typescript": "^5.7.2",
     "vite": "^6.0.3"
   }

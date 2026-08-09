@@ -15,6 +15,10 @@
       "dependsOn": ["^build"],
       "outputs": []
     },
+    "fixtures:validate": {
+      "cache": false,
+      "outputs": []
+    },
     "dev": {
       "cache": false,
       "persistent": true

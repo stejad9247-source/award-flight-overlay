@@ -26,6 +26,8 @@ jobs:
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: pnpm fixtures:validate
+      - run: pnpm --filter @afo/extension test
       - run: pnpm build
 
   api:

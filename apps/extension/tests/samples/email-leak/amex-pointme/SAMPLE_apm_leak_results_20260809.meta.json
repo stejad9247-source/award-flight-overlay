@@ -1,0 +1,12 @@
+{
+  "id": "SAMPLE_apm_leak_results_20260809",
+  "source": "amex-pointme",
+  "captured_at": "2026-08-09T00:00:00Z",
+  "capture_method": "manual_other",
+  "logged_in": false,
+  "url": "https://example.invalid/amex-pointme-sample",
+  "search_params": {},
+  "state": "results",
+  "notes": "Synthetic SAMPLE_ fixture containing a fake email to prove redaction fails.",
+  "expected_extractions": {}
+}

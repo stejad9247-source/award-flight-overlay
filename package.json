@@ -13,6 +13,7 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "fixtures:validate": "pnpm --filter @afo/extension fixtures:validate",
     "api:test": "cd services/api && uv run --python 3.12 pytest -q",
     "api:lint": "cd services/api && uv run --python 3.12 ruff check .",
     "api:dev": "cd services/api && uv run --python 3.12 uvicorn app.main:app --host 127.0.0.1 --port 8791 --reload"

@@ -1,0 +1,19 @@
+{
+  "id": "SAMPLE_gf_demo_results_20260809",
+  "source": "google-flights",
+  "captured_at": "2026-08-09T00:00:00Z",
+  "capture_method": "manual_other",
+  "logged_in": false,
+  "url": "https://www.google.com/travel/flights",
+  "search_params": {
+    "origin": "JFK",
+    "destination": "LAX",
+    "departure_date": "2026-09-01"
+  },
+  "state": "results",
+  "notes": "Synthetic SAMPLE_ fixture for validator tests only.",
+  "expected_extractions": {
+    "origin": "JFK",
+    "destination": "LAX"
+  }
+}
