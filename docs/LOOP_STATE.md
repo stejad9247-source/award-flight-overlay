@@ -24,9 +24,12 @@ Persistent memory for the autonomous delivery loop.
 
 | Check | Result |
 |-------|--------|
-| Extension vitest + fixture validate tests | Pending final gate |
-| pytest (incl. round-trip) | Pending final gate |
-| CI | Pending push |
+| Extension tests (node + vitest) | **5 + 8 passed** |
+| `pnpm fixtures:validate` | OK |
+| `uv run pytest` | **49 passed** |
+| ruff / pnpm format/lint/typecheck/build | Pass |
+| GitHub Actions | **success** ? https://github.com/stejad9247-source/award-flight-overlay/actions/runs/31296398105 |
+| Independent review | **PASS** ? no live network / silent-empty / selector leaks |
 
 ## Known limitations
 
