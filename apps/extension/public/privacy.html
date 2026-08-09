@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Award Flight Overlay — Privacy</title>
+    <style>
+      body {
+        font-family: Georgia, 'Times New Roman', serif;
+        max-width: 42rem;
+        margin: 2rem auto;
+        padding: 0 1.25rem;
+        line-height: 1.55;
+        color: #1a1a1a;
+        background: #f7f4ef;
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      code {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 0.9em;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Privacy</h1>
+    <p>
+      Award Flight Overlay runs locally on your machine. It reads visible Google Flights result text
+      in your browser tab and sends itinerary fields only to a local API at
+      <code>127.0.0.1:8791</code>.
+    </p>
+    <ul>
+      <li>No analytics SDKs.</li>
+      <li>No remote award-provider scraping from the extension.</li>
+      <li>No account credentials are collected.</li>
+      <li>Fail-closed: uncertain parses show nothing.</li>
+    </ul>
+    <p>See repository docs for threat model and provider compliance.</p>
+  </body>
+</html>

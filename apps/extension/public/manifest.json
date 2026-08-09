@@ -1,14 +1,28 @@
 {
   "manifest_version": 3,
   "name": "Award Flight Overlay",
-  "version": "0.1.0",
-  "description": "Local-first cash vs award comparison helper (empty shell — Phase 1).",
+  "version": "0.3.0",
+  "description": "Local-first cash vs award comparison on Google Flights (reduced-fields overlay).",
   "permissions": ["storage", "sidePanel"],
-  "host_permissions": [],
+  "host_permissions": [
+    "https://www.google.com/travel/flights/*",
+    "http://127.0.0.1:8791/*",
+    "http://localhost:8791/*"
+  ],
   "background": {
     "service_worker": "background.js",
     "type": "module"
   },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.google.com/travel/flights*",
+        "https://www.google.com/travel/flights/*"
+      ],
+      "js": ["content-google-flights.js"],
+      "run_at": "document_idle"
+    }
+  ],
   "action": {
     "default_title": "Award Flight Overlay",
     "default_popup": "src/popup/index.html"
