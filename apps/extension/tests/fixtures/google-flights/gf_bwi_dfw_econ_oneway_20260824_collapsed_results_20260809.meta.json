@@ -1,0 +1,33 @@
+{
+  "id": "gf_bwi_dfw_econ_oneway_20260824_collapsed_results_20260809",
+  "source": "google-flights",
+  "captured_at": "2026-08-09T12:21:24-04:00",
+  "capture_method": "manual_other",
+  "logged_in": false,
+  "url": "https://www.google.com/travel/flights/search?tfs=CBwQAhoeEgoyMDI2LTA4LTI0agcIARIDQldJcgcIARIDREZXQAFIAXABggELCP___________wGYAQI&tfu=EgYIAhAAGAA&hl=en-US&gl=US",
+  "search_params": {
+    "origin": "BWI",
+    "destination": "DFW",
+    "departure_date": "2026-08-24",
+    "return_date": null,
+    "trip_type": "one_way",
+    "cabin": "economy",
+    "passengers": 1
+  },
+  "state": "results",
+  "notes": "Human SingleFile capture. UI list state: collapsed. Route cities: Baltimore to Dallas. Prices in USD. Original filename: gf_Baltimore to Dallas_Economy_collapsed_08-24-2026 ｜ Google Flights (8_9_2026 12：21：24 PM).html",
+  "expected_extractions": {
+    "origin": "BWI",
+    "destination": "DFW",
+    "departure_local_date": "2026-08-24",
+    "cabin": "economy",
+    "trip_type": "one_way",
+    "price_visible_collapsed": true,
+    "flight_numbers_visible_collapsed": false,
+    "flight_numbers_visible_expanded": true,
+    "duration_visible": true,
+    "stops_visible": true,
+    "airline_names_visible": true,
+    "list_ui_state": "collapsed"
+  }
+}

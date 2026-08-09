@@ -1,0 +1,33 @@
+{
+  "id": "gf_iad_nrt_econ_oneway_20260828_expanded_results_20260809",
+  "source": "google-flights",
+  "captured_at": "2026-08-09T12:24:23-04:00",
+  "capture_method": "manual_other",
+  "logged_in": false,
+  "url": "https://www.google.com/travel/flights/search?tfs=CBwQAhoeEgoyMDI2LTA4LTI4agcIARIDSUFEcgcIARIDTlJUQAFIAXABggELCP___________wGYAQI&tfu=EgYIAhAAGAA&hl=en-US&gl=US",
+  "search_params": {
+    "origin": "IAD",
+    "destination": "NRT",
+    "departure_date": "2026-08-28",
+    "return_date": null,
+    "trip_type": "one_way",
+    "cabin": "economy",
+    "passengers": 1
+  },
+  "state": "results",
+  "notes": "Human SingleFile capture. UI list state: expanded. Route cities: Washington to Tokyo. Prices in USD. Original filename: gf_Washington to Tokyo_Economy_expanded_08-28-2026 ｜ Google Flights (8_9_2026 12：24：23 PM).html",
+  "expected_extractions": {
+    "origin": "IAD",
+    "destination": "NRT",
+    "departure_local_date": "2026-08-28",
+    "cabin": "economy",
+    "trip_type": "one_way",
+    "price_visible_collapsed": true,
+    "flight_numbers_visible_collapsed": false,
+    "flight_numbers_visible_expanded": true,
+    "duration_visible": true,
+    "stops_visible": true,
+    "airline_names_visible": true,
+    "list_ui_state": "expanded"
+  }
+}

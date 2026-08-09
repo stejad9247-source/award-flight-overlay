@@ -1,0 +1,33 @@
+{
+  "id": "gf_lax_jfk_econ_oneway_20260905_collapsed_results_20260809",
+  "source": "google-flights",
+  "captured_at": "2026-08-09T12:34:06-04:00",
+  "capture_method": "manual_other",
+  "logged_in": false,
+  "url": "https://www.google.com/travel/flights/search?tfs=CBwQAhomEgoyMDI2LTA5LTA1QBdIF1AAWBdqBwgBEgNMQVhyBwgBEgNKRktAAUgBcAGCAQsI____________AZgBAg&tfu=EgYIAhAAGAA&hl=en-US&gl=US",
+  "search_params": {
+    "origin": "LAX",
+    "destination": "JFK",
+    "departure_date": "2026-09-05",
+    "return_date": null,
+    "trip_type": "one_way",
+    "cabin": "economy",
+    "passengers": 1
+  },
+  "state": "results",
+  "notes": "Human SingleFile capture. UI list state: collapsed. Route cities: Los Angeles to New York. Prices in USD. Original filename: gf_Los Angeles to New York_Economy_collapsed_09-05-2026 ｜ Google Flights (8_9_2026 12：34：06 PM).html",
+  "expected_extractions": {
+    "origin": "LAX",
+    "destination": "JFK",
+    "departure_local_date": "2026-09-05",
+    "cabin": "economy",
+    "trip_type": "one_way",
+    "price_visible_collapsed": true,
+    "flight_numbers_visible_collapsed": false,
+    "flight_numbers_visible_expanded": true,
+    "duration_visible": true,
+    "stops_visible": true,
+    "airline_names_visible": true,
+    "list_ui_state": "collapsed"
+  }
+}
