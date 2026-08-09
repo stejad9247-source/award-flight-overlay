@@ -6,43 +6,42 @@ Persistent memory for the autonomous delivery loop.
 
 | Field | Value |
 |-------|-------|
-| Timestamp (UTC) | 2026-08-09T05:20:00Z |
+| Timestamp (UTC) | 2026-08-09T05:30:00Z |
 | Branch | `main` |
-| Phase | **2 ? fixture infrastructure complete; human capture pending** |
-| Current goal | Stop for human to capture fixtures per `docs/fixture-capture.md` |
+| Phase | **2 ? P2-T3 spike complete (PENDING-REAL-FIXTURES)** |
+| Current goal | Stop for human GF captures + Phase 3 UI approval |
 
 ## Completed work
 
-- [x] Phase 0?1 scaffold; P2-T1 searches; P2-T2 matcher + airport TZ
-- [x] Fixture capture infrastructure (dirs, schema, validator, samples, CI)
-- [x] `docs/fixture-capture.md` human checklist (no automated capture)
+- [x] P2-T1 searches; P2-T2 matcher; fixture capture infrastructure
+- [x] P2-T3 parse risk-spike (synthetic HTML only)
+  - Layered parser + isolated selectors
+  - Vitest on disk fixtures
+  - `/v1/matches` round-trip MATCHED + NO_MATCH
+  - Report: `docs/SPIKE_GOOGLE_FLIGHTS_PARSING.md` ? **Phase 3 UI NO-GO** until real captures
 
 ## Test status
 
 | Check | Result |
 |-------|--------|
-| `pnpm fixtures:validate` | Empty scaffold OK |
-| Extension validator tests (`node --test`) | **5 passed** |
-| Email-leak SAMPLE redaction | Fails as designed (exit 1) |
-| `uv run pytest` | **46 passed** |
-| ruff / pnpm format/lint/typecheck/build | Pass |
-| GitHub Actions | **success** ? https://github.com/stejad9247-source/award-flight-overlay/actions/runs/31296107671 |
-| Independent review | **PASS** ? no critical/high |
+| Extension vitest + fixture validate tests | Pending final gate |
+| pytest (incl. round-trip) | Pending final gate |
+| CI | Pending push |
 
 ## Known limitations
 
-- **No real Google Flights or amex.point.me HTML captured yet** (human-only).
-- Search state still ephemeral; matcher not wired to extension.
-- OpenAPI?TS codegen still hand-synced (ADR-012).
+- **No human-captured Google Flights HTML** yet ? all parse conclusions are PENDING-REAL-FIXTURES.
+- 24h selector stability diff not run (needs re-capture).
+- Collapsed cards lack flight numbers ? matcher often POSSIBLE_MATCH only.
 
-## Deferred / next (human + later agents)
+## Deferred / next
 
-1. **Human (you):** Follow `docs/fixture-capture.md` ? capture GF / optional amex.point.me HTML manually, add `.meta.json`, run `pnpm fixtures:validate`, update fixture README index tables.
-2. **P2-T3 (after captures exist):** Fixture-driven GF DOM parse risk-spike + match via P2-T2; report before extension UI.
+1. **Human:** Capture real GF HTML (`docs/fixture-capture.md`); optional 24h re-capture.
+2. **Eng (after captures):** Retune selectors; refresh spike matrix; request Phase 3 UI approval separately.
+3. Do **not** start extension content scripts / host permissions / overlay UI without explicit approval.
 
 ## History
 
 | When (UTC) | Event |
 |------------|-------|
-| 2026-08-08 | Phase 1 + P2-T1 |
-| 2026-08-09 | P2-T2 matcher; fixture infrastructure (no live captures) |
+| 2026-08-09 | Fixture infra; P2-T3 spike NO-GO pending real fixtures |
