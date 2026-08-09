@@ -11,6 +11,7 @@ dependencies = [
   "psycopg[binary]>=3.2.0",
   "redis>=5.2.0",
   "httpx>=0.28.0",
+  "airportsdata>=20260803",
 ]
 
 [dependency-groups]
