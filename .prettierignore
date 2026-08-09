@@ -6,3 +6,6 @@ coverage
 pnpm-lock.yaml
 services/api/.venv
 *.md
+apps/extension/tests/fixtures/**/*.html
+apps/extension/tests/samples/**/*.html
+packages/contracts/openapi.json

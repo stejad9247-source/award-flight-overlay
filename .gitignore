@@ -60,3 +60,6 @@ test-results/
 
 # Personal strings for fixture redaction scan (never commit)
 .fixture-blocklist
+
+# Generated spike/probe artifacts next to human fixtures
+apps/extension/tests/fixtures/**/_*.json

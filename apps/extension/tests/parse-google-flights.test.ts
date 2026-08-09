@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -29,7 +29,14 @@ function load(name: string): string {
 }
 
 function realHtmlFixtures(): string[] {
-  return readdirSync(REAL_DIR).filter((f) => f.endsWith('.html'));
+  return readdirSync(REAL_DIR)
+    .filter((f) => f.endsWith('.html'))
+    .sort();
+}
+
+function loadMeta(htmlFile: string): Record<string, unknown> {
+  const metaPath = join(REAL_DIR, htmlFile.replace(/\.html$/i, '.meta.json'));
+  return JSON.parse(readFileSync(metaPath, 'utf8'));
 }
 
 describe('parseGoogleFlightsHtml (synthetic samples)', () => {
@@ -94,6 +101,7 @@ describe('parseGoogleFlightsHtml (synthetic samples)', () => {
 
   it('documents classname fragility register entries', () => {
     expect(GF_CLASSNAME_FRAGILITY_REGISTER.length).toBeGreaterThan(0);
+    expect(GF_CLASSNAME_FRAGILITY_REGISTER.some((e) => e.token.includes('pIav2d'))).toBe(true);
   });
 
   it('keeps selector literals only in google-flights-selectors.ts', () => {
@@ -101,21 +109,207 @@ describe('parseGoogleFlightsHtml (synthetic samples)', () => {
   });
 });
 
-describe('real google-flights fixtures gate', () => {
-  it('marks PENDING-REAL-FIXTURES when no human captures exist', () => {
-    const real = realHtmlFixtures();
-    // Soft assertion: spike must not pretend synthetic = production ready.
-    if (real.length === 0) {
-      expect(real).toHaveLength(0);
-    } else {
-      for (const file of real) {
-        const html = readFileSync(join(REAL_DIR, file), 'utf8');
-        const parsed = parseGoogleFlightsHtml(html, {
-          expectResults: !file.includes('_empty_'),
-          fixturePath: file,
-        });
-        expect(parsed.status).not.toBeUndefined();
+describe('parseGoogleFlightsHtml (real human fixtures)', () => {
+  const real = realHtmlFixtures();
+
+  it('has human-captured HTML fixtures', () => {
+    expect(real.length).toBeGreaterThan(0);
+  });
+
+  it('extracts search context + itinerary cards from every real results fixture', () => {
+    expect(real.length).toBeGreaterThan(0);
+    for (const file of real) {
+      const html = readFileSync(join(REAL_DIR, file), 'utf8');
+      const meta = loadMeta(file);
+      const params = meta.search_params as Record<string, string>;
+      const parsed = parseGoogleFlightsHtml(html, {
+        expectResults: true,
+        fixturePath: file,
+      });
+      expect(parsed.status, file).toBe('ok');
+      expect(parsed.itineraries.length, file).toBeGreaterThan(0);
+      expect(parsed.search.origin.layer, file).toBe('aria');
+      expect(parsed.search.destination.layer, file).toBe('aria');
+      // Metro searches may lack IATA in the form; only assert when we got a real code
+      if (/^[A-Z]{3}$/.test(String(parsed.search.origin.value ?? ''))) {
+        expect(parsed.search.origin.value, file).toBe(params.origin);
       }
+      if (/^[A-Z]{3}$/.test(String(parsed.search.destination.value ?? ''))) {
+        expect(parsed.search.destination.value, file).toBe(params.destination);
+      }
+      expect(String(parsed.search.departureDate.value), file).toContain(params.departure_date);
+
+      const first = parsed.itineraries[0];
+      expect(first.departureTime.value, file).toBeTruthy();
+      expect(first.arrivalTime.value, file).toBeTruthy();
+      expect(first.airline.value, file).toBeTruthy();
+      expect(first.stops.value, file).not.toBeNull();
+      expect(first.duration.value, file).toBeTruthy();
+      expect(first.price.value, file).toBeGreaterThan(0);
+      expect(first.departureTime.layer, file).toBe('aria');
+      expect(first.price.layer, file).toBe('aria');
     }
+  });
+
+  it('keeps flight numbers absent on collapsed and present on expanded real cards', () => {
+    const collapsed = real.filter((f) => f.includes('_collapsed_'));
+    const expanded = real.filter((f) => f.includes('_expanded_'));
+    expect(collapsed.length).toBeGreaterThan(0);
+    expect(expanded.length).toBeGreaterThan(0);
+
+    for (const file of collapsed) {
+      const html = readFileSync(join(REAL_DIR, file), 'utf8');
+      const parsed = parseGoogleFlightsHtml(html, { expectResults: true, fixturePath: file });
+      // Some captures named collapsed still include one expanded row in the DOM.
+      // Contract: any card reported collapsed must lack flight#/aircraft.
+      for (const card of parsed.itineraries) {
+        if (!card.expanded) {
+          expect(card.flightNumber.value, file).toBeNull();
+          expect(card.aircraft.value, file).toBeNull();
+        }
+      }
+      expect(
+        parsed.itineraries.some((c) => !c.expanded),
+        `${file} should include at least one collapsed card`,
+      ).toBe(true);
+    }
+
+    for (const file of expanded) {
+      const html = readFileSync(join(REAL_DIR, file), 'utf8');
+      const parsed = parseGoogleFlightsHtml(html, { expectResults: true, fixturePath: file });
+      const expandedCards = parsed.itineraries.filter((c) => c.expanded);
+      expect(expandedCards.length, file).toBeGreaterThan(0);
+      const first = expandedCards[0];
+      expect(first.flightNumber.value, file).toMatch(/^[A-Z0-9]{2,}\d+$/);
+      expect(first.aircraft.value, file).toBeTruthy();
+      expect(first.flightNumber.layer, file).toBe('structural');
+    }
+  });
+
+  it('shows stable extraction layers across adjacent-date paired captures', () => {
+    // Proxy for 24h stability: same route, different departure dates, same capture day.
+    // True same-URL 24h re-capture is still a human follow-up.
+    const pairs = [
+      [
+        'gf_iad_nrt_econ_oneway_20260827_collapsed_results_20260809.html',
+        'gf_iad_nrt_econ_oneway_20260828_collapsed_results_20260809.html',
+      ],
+      [
+        'gf_jfk_lax_econ_oneway_20260905_collapsed_results_20260809.html',
+        'gf_jfk_lax_econ_oneway_20260906_collapsed_results_20260809.html',
+      ],
+    ];
+    for (const [aFile, bFile] of pairs) {
+      if (!real.includes(aFile) || !real.includes(bFile)) continue;
+      const a = parseGoogleFlightsHtml(readFileSync(join(REAL_DIR, aFile), 'utf8'), {
+        expectResults: true,
+      });
+      const b = parseGoogleFlightsHtml(readFileSync(join(REAL_DIR, bFile), 'utf8'), {
+        expectResults: true,
+      });
+      expect(a.layerBreakdown.card).toEqual(b.layerBreakdown.card);
+      const aCard = a.itineraries.find((c) => !c.expanded) ?? a.itineraries[0];
+      const bCard = b.itineraries.find((c) => !c.expanded) ?? b.itineraries[0];
+      expect(aCard.departureTime.layer).toBe(bCard.departureTime.layer);
+      expect(aCard.price.layer).toBe(bCard.price.layer);
+      expect(aCard.airline.layer).toBe(bCard.airline.layer);
+      expect(aCard.flightNumber.value).toBeNull();
+      expect(bCard.flightNumber.value).toBeNull();
+    }
+  });
+
+  it('covers codeshare, red-eye +1 day, and one-stop connection city on real fixtures', () => {
+    const codeshare = parseGoogleFlightsHtml(
+      readFileSync(
+        join(REAL_DIR, 'gf_iad_nrt_econ_oneway_20260828_expanded_results_20260809.html'),
+        'utf8',
+      ),
+      { expectResults: true },
+    );
+    const withOp = codeshare.itineraries.find((c) => c.operatedBy.value);
+    expect(withOp?.operatedBy.value).toBeTruthy();
+
+    const redeye = parseGoogleFlightsHtml(
+      readFileSync(
+        join(REAL_DIR, 'gf_jfk_lax_econ_oneway_20260908_collapsed_results_20260809.html'),
+        'utf8',
+      ),
+      { expectResults: true },
+    );
+    expect(redeye.itineraries.some((c) => c.arrivalNextDay.value === true)).toBe(true);
+
+    const oneStop = redeye.itineraries.find((c) => (c.stops.value ?? 0) >= 1);
+    expect(oneStop).toBeTruthy();
+    expect(oneStop!.connectionAirports.value.length).toBeGreaterThan(0);
+  });
+
+  it('classifies expansion-state transitions from real collapsed vs expanded pairs', async () => {
+    const { classifyCardPhase } = await import('../src/overlay/card-state');
+    const collapsed = parseGoogleFlightsHtml(
+      readFileSync(
+        join(REAL_DIR, 'gf_bwi_dfw_econ_oneway_20260824_collapsed_results_20260809.html'),
+        'utf8',
+      ),
+      { expectResults: true },
+    );
+    const expanded = parseGoogleFlightsHtml(
+      readFileSync(
+        join(REAL_DIR, 'gf_bwi_dfw_econ_oneway_20260824_expanded_results_20260809.html'),
+        'utf8',
+      ),
+      { expectResults: true },
+    );
+    const c0 = collapsed.itineraries.find((c) => !c.expanded)!;
+    const e0 = expanded.itineraries.find((c) => c.expanded)!;
+    expect(classifyCardPhase(c0)).toBe('COLLAPSED_PARSED');
+    expect(classifyCardPhase(e0)).toBe('EXPANDED_PARSED');
+  });
+
+  it('writes spike analysis matrix artifact for the report', () => {
+    const rows = real.map((file) => {
+      const parsed = parseGoogleFlightsHtml(readFileSync(join(REAL_DIR, file), 'utf8'), {
+        expectResults: true,
+        fixturePath: file,
+      });
+      const first = parsed.itineraries[0];
+      return {
+        file,
+        status: parsed.status,
+        cards: parsed.itineraries.length,
+        origin: parsed.search.origin.value,
+        destination: parsed.search.destination.value,
+        date: parsed.search.departureDate.value,
+        layers: {
+          card: parsed.layerBreakdown.card,
+          origin: parsed.search.origin.layer,
+          destination: parsed.search.destination.layer,
+          date: parsed.search.departureDate.layer,
+          dep: first?.departureTime.layer,
+          arr: first?.arrivalTime.layer,
+          airline: first?.airline.layer,
+          stops: first?.stops.layer,
+          duration: first?.duration.layer,
+          price: first?.price.layer,
+          flightNumber: first?.flightNumber.layer,
+          aircraft: first?.aircraft.layer,
+        },
+        sample: first
+          ? {
+              dep: first.departureTime.value,
+              arr: first.arrivalTime.value,
+              airline: first.airline.value,
+              stops: first.stops.value,
+              price: first.price.value,
+              flightNumber: first.flightNumber.value,
+              aircraft: first.aircraft.value,
+              expanded: first.expanded,
+              nextDay: first.arrivalNextDay.value,
+            }
+          : null,
+        host: toHostItineraryPayload(parsed, 0),
+      };
+    });
+    writeFileSync(join(REAL_DIR, '_spike-analysis.json'), JSON.stringify({ rows }, null, 2));
+    expect(rows.every((r) => r.status === 'ok')).toBe(true);
   });
 });
