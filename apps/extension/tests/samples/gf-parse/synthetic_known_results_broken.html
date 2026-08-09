@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>SAMPLE known-results page with broken anchors</title>
+  </head>
+  <body>
+    <!--
+      Simulates a results page where markup drifted: search context present,
+      visible text implies results, but no matching card anchors.
+      Parser must emit EXTRACTION_FAILURE (never silent empty).
+    -->
+    <section data-afo-search>
+      <input data-afo-origin aria-label="Where from?" value="JFK" />
+      <input data-afo-destination aria-label="Where to?" value="LAX" />
+      <input data-afo-depart-date aria-label="Departure date" value="2026-09-01" />
+    </section>
+    <div class="completely-unknown-wrapper">
+      <p>2:00 PM · Delta · Nonstop · $318</p>
+      <p>Results are on the page but selectors no longer match.</p>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SAMPLE synthetic Google Flights — collapsed results</title>
+  </head>
+  <body>
+    <!-- Synthetic stand-in for GF. Not a live capture. PENDING-REAL-FIXTURES. -->
+    <section data-afo-search role="search" aria-label="Flight search">
+      <input data-afo-origin aria-label="Where from?" value="JFK" readonly />
+      <input data-afo-destination aria-label="Where to?" value="LAX" readonly />
+      <input data-afo-depart-date aria-label="Departure date" value="2026-09-01" readonly />
+    </section>
+
+    <section data-afo-results role="region" aria-label="Flights from New York to Los Angeles">
+      <ul role="list" aria-label="Flights" class="afoFragList">
+        <li role="listitem" class="afoFragCard" data-afo-flight-card aria-expanded="false">
+          <div class="afoFragDep" data-afo-dep-time aria-label="Departure time 2:00 PM">
+            2:00 PM
+          </div>
+          <div class="afoFragArr" data-afo-arr-time aria-label="Arrival time 5:00 PM">5:00 PM</div>
+          <div class="afoFragAirline" data-afo-airline aria-label="Airline Delta">Delta</div>
+          <div class="afoFragStops" data-afo-stops aria-label="Nonstop">Nonstop</div>
+          <div class="afoFragDuration" data-afo-duration aria-label="Total duration 6 hr 0 min">
+            6 hr 0 min
+          </div>
+          <div class="afoFragPrice" data-afo-price aria-label="price $318">$318</div>
+          <!-- Flight number / aircraft intentionally absent in collapsed state -->
+        </li>
+        <li role="listitem" class="afoFragCard" data-afo-flight-card aria-expanded="false">
+          <div data-afo-dep-time aria-label="Departure time 8:15 AM">8:15 AM</div>
+          <div data-afo-arr-time aria-label="Arrival time 2:40 PM">2:40 PM</div>
+          <div data-afo-airline aria-label="Airline American">American</div>
+          <div data-afo-stops aria-label="1 stop">1 stop</div>
+          <div data-afo-connections aria-label="Connect in CLT">CLT</div>
+          <div data-afo-duration aria-label="Total duration 9 hr 25 min">9 hr 25 min</div>
+          <div data-afo-price aria-label="price $289">$289</div>
+        </li>
+      </ul>
+    </section>
+  </body>
+</html>
