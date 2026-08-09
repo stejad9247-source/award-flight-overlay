@@ -1,4 +1,4 @@
-# Loop State ? Award Flight Overlay
+# Loop State — Award Flight Overlay
 
 Persistent memory for the autonomous delivery loop.
 
@@ -6,45 +6,50 @@ Persistent memory for the autonomous delivery loop.
 
 | Field | Value |
 |-------|-------|
-| Timestamp (UTC) | 2026-08-09T05:30:00Z |
+| Timestamp (UTC) | 2026-08-09T21:30:00Z |
 | Branch | `main` |
-| Phase | **2 ? P2-T3 spike complete (PENDING-REAL-FIXTURES)** |
-| Current goal | Stop for human GF captures + Phase 3 UI approval |
+| Phase | **3 — P3-T1 reduced-fields overlay complete** |
+| Current goal | Human live GF verification via `docs/MANUAL_TESTING.md`; then propose P3-T2 |
 
 ## Completed work
 
-- [x] P2-T1 searches; P2-T2 matcher; fixture capture infrastructure
-- [x] P2-T3 parse risk-spike (synthetic HTML only)
-  - Layered parser + isolated selectors
-  - Vitest on disk fixtures
-  - `/v1/matches` round-trip MATCHED + NO_MATCH
-  - Report: `docs/SPIKE_GOOGLE_FLIGHTS_PARSING.md` ? **Phase 3 UI NO-GO** until real captures
+- [x] P2-T3 spike with real fixtures → CONDITIONAL-GO (reduced-fields)
+- [x] P3-T1 Google Flights overlay MVP
+  - GF-only content script + documented permissions
+  - MutationObserver parser bridge; UNPARSED → COLLAPSED_PARSED → EXPANDED_PARSED
+  - Badges: POSSIBLE_MATCH estimated on collapsed; MATCHED only after expanded flight#
+  - Side panel: offers, CPP estimate, static Amex table, placeholder deep link
+  - `POST /v1/client-logs` sanitized diagnostics
+  - Vitest + Playwright fixture-replay; ADR-014; MANUAL_TESTING.md
 
 ## Test status
 
 | Check | Result |
 |-------|--------|
-| Extension tests (node + vitest) | **5 + 8 passed** |
+| Extension vitest + fixture validate | **25 + 5 passed** |
+| Playwright fixture-replay | **3 passed** |
+| `uv run pytest` | **51 passed** |
+| ruff | Pass |
+| pnpm format/typecheck/build | Pass |
 | `pnpm fixtures:validate` | OK |
-| `uv run pytest` | **49 passed** |
-| ruff / pnpm format/lint/typecheck/build | Pass |
-| GitHub Actions | **success** ? https://github.com/stejad9247-source/award-flight-overlay/actions/runs/31296398105 |
-| Independent review | **PASS** ? no live network / silent-empty / selector leaks |
 
 ## Known limitations
 
-- **No human-captured Google Flights HTML** yet ? all parse conclusions are PENDING-REAL-FIXTURES.
-- 24h selector stability diff not run (needs re-capture).
-- Collapsed cards lack flight numbers ? matcher often POSSIBLE_MATCH only.
+- Round-trip GF results explicitly skipped (logged); one-way only in P3-T1
+- True 24h same-URL selector stability pair still outstanding
+- Metro city-only form fields may lack IATA; host segments used as fallback
+- Mock award inventory only; placeholder booking URLs
+- CPP computed client-side pending dedicated P2-T4 API surface
+- Some captures named `collapsed` still contain an expanded row in the DOM
 
 ## Deferred / next
 
-1. **Human:** Capture real GF HTML (`docs/fixture-capture.md`); optional 24h re-capture.
-2. **Eng (after captures):** Retune selectors; refresh spike matrix; request Phase 3 UI approval separately.
-3. Do **not** start extension content scripts / host permissions / overlay UI without explicit approval.
+1. **Human:** Live verify per `docs/MANUAL_TESTING.md`
+2. **P3-T2 proposal:** harden virtualization/list section detection; optional empty-state fixtures; polish side panel a11y
+3. Do **not** auto-expand cards or broaden host permissions
 
 ## History
 
 | When (UTC) | Event |
 |------------|-------|
-| 2026-08-09 | Fixture infra; P2-T3 spike NO-GO pending real fixtures |
+| 2026-08-09 | Fixture infra; P2-T3 spike; real fixtures; P3-T1 reduced-fields overlay |

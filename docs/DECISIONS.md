@@ -112,6 +112,19 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
   - Local times for windows are derived from `dep_utc` + airport TZ when UTC is present.
 - **API:** `POST /v1/matches` accepts host `NormalizedItinerary` + offers (no DOM).
 
+## ADR-014: Expansion-upgrade overlay (reduced-fields MVP)
+
+- **Status:** Accepted (2026-08-09, P3-T1)
+- **Context:** Real GF fixtures show collapsed cards lack flight numbers; expanded cards expose flight#/aircraft as visible text. Spike CONDITIONAL-GO for reduced-fields overlay.
+- **Decision:**
+  - Content script may run only on Google Flights URL patterns.
+  - Parse collapsed cards into host itineraries **without** flight numbers → badge may show **POSSIBLE_MATCH** only, labeled estimated (`~Nk pts … · est.`).
+  - Detect native user expansion (never auto-expand / auto-click / scroll). Re-parse → if flight number regex is unambiguous, upgrade phase to `EXPANDED_PARSED` and allow **MATCHED** badge styling when the matcher agrees.
+  - On any flight-number parse ambiguity, **downgrade** to collapsed posture; never guess.
+  - `NO_MATCH` / `EXTRACTION_FAILURE` / API offline → render no per-card badge (fail closed). One global “API offline” chip is allowed.
+  - Side panel is the details surface (ADR-008); CPP is computed client-side from GF cash + award taxes with ADR-006 thresholds; Amex paths are a static curated table with irreversibility warning.
+- **Consequences:** Compact badges never claim confirmed awards without an expanded flight number. Host-page manipulation remains forbidden.
+
 ---
 
 ## Decision log index
@@ -131,3 +144,4 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
 | ADR-011 | `/v1/searches` ephemeral jobs | Accepted |
 | ADR-012 | OpenAPI hand-sync until codegen | Accepted (temporary) |
 | ADR-013 | Explainable matcher scoring | Accepted |
+| ADR-014 | Expansion-upgrade reduced-fields overlay | Accepted |

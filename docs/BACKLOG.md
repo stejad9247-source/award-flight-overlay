@@ -45,8 +45,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | **P2-T1** | `/v1/searches` + normalization + mock orchestration | Resource endpoints; deterministic mock; golden fixtures; OpenAPI; stub MatchResult; no live providers | `[x]` |
 | **P2-T2** | Explainable matcher + offline airport TZ | Host `NormalizedItinerary` vs offers; ADR-006/013; TZ fail-closed; `POST /v1/matches` | `[x]` |
 | **P2-T2.5** | Human fixture capture infrastructure | Dirs, meta schema, `pnpm fixtures:validate`, redaction scan, CI; **no live captures** | `[x]` infra |
-| **P2-T3** | Google Flights DOM parse risk-spike | Spike report `docs/SPIKE_GOOGLE_FLIGHTS_PARSING.md`; synthetic parser+match evidence; **PENDING-REAL-FIXTURES**; Phase 3 UI **NO-GO** until captures | `[x]` spike (pending real HTML) |
-| P2-T4 | CPP + recommendation | Formula tests; explanation strings; no calc when incomparable | `[ ]` |
+| **P2-T3** | Google Flights DOM parse risk-spike | Spike report with real fixtures; CONDITIONAL-GO reduced-fields; Phase 3 UI gated on human review | `[x]` |
+| P2-T4 | CPP + recommendation | Formula tests; explanation strings; no calc when incomparable | `[~]` client-side in P3-T1; API later |
 | P2-T5 | Persist search jobs | Postgres-backed search/results; replace ephemeral store | `[ ]` |
 | P2-T6 | Cache + rate limit | Redis TTL behavior tested with fakeredis or Compose | `[ ]` |
 | P2-T7 | Export/delete hooks | Endpoints wipe/export user-owned data | `[ ]` |
@@ -56,13 +56,13 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ## Phase 3 — Google Flights extension
 
-| ID | Task | Acceptance criteria |
-|----|------|---------------------|
-| P3-T1 | MV3 shell + permissions | Manifest host allowlist only GF patterns; privacy page |
-| P3-T2 | GF parser + fixtures | Vitest against stored HTML; fail-closed cases |
-| P3-T3 | Local API client | Talks to configured loopback only |
-| P3-T4 | Badge + details panel | MATCHED badge; POSSIBLE_MATCH details-only; a11y basics |
-| P3-T5 | Playwright fixture flow | End-to-end on static page; no live GF |
+| ID | Task | Acceptance criteria | Status |
+|----|------|---------------------|--------|
+| **P3-T1** | Reduced-fields overlay MVP | GF-only CS; observer; collapsed POSSIBLE_MATCH badges; expansion→MATCHED upgrade; side panel CPP+Amex static; fixture vitest+Playwright; MANUAL_TESTING; ADR-014 | `[x]` |
+| P3-T2 | Parser/list robustness | Virtualized list + Best/Departing sections; round-trip strategy | `[ ]` |
+| P3-T3 | Local API client polish | Token header UX; offline resilience | `[ ]` (basic proxy in T1) |
+| P3-T4 | Badge + details a11y | Keyboard/contrast pass | `[ ]` (basic in T1) |
+| P3-T5 | Playwright fixture flow | Extended scenarios beyond T1 replay | `[~]` started in T1 |
 
 ---
 

@@ -1,19 +1,19 @@
 # Spike: Google Flights DOM Parsing (P2-T3)
 
-**Date:** 2026-08-09  
-**Status:** **PENDING-REAL-FIXTURES**  
-**Code evidence:** `apps/extension/src/parsing/*`, synthetic HTML under `apps/extension/tests/samples/gf-parse/`, vitest + `/v1/matches` round-trip tests.
+**Date:** 2026-08-09 (updated with real fixtures)  
+**Status:** **REAL-FIXTURES ANALYZED**  
+**Code evidence:** `apps/extension/src/parsing/*`, real HTML under `apps/extension/tests/fixtures/google-flights/`, synthetic samples under `apps/extension/tests/samples/gf-parse/`, vitest + `/v1/matches` round-trip tests.
 
 ## Executive recommendation
 
 | Option | Recommendation |
 |--------|----------------|
-| Overlay-on-GF as planned | **NO-GO until real captures exist** |
-| Overlay-with-reduced-fields | **CONDITIONAL** — plausible for collapsed-card fields once real HTML confirms aria/structure |
-| Pivot to manual-import-first | **Fallback** if real fixtures show aria-labels are insufficient / highly volatile |
+| Overlay-on-GF as planned (full fields incl. flight#) | **NO-GO for collapsed-only UX** — flight numbers / aircraft are expanded-only on real DOM |
+| Overlay-with-reduced-fields | **CONDITIONAL-GO** — collapsed aria yields route, date, times, airline, stops, duration, price reliably |
+| Pivot to manual-import-first | **Not required yet** — aria quality is good enough for a reduced-fields overlay spike |
 
-**Verdict for Phase 3 extension UI:** **NO-GO (pending human fixtures).**  
-Synthetic samples prove the *architecture* (layered selectors, loud `EXTRACTION_FAILURE`, match round-trip) but **must not** be treated as evidence that live Google Flights markup is parseable.
+**Verdict for Phase 3 extension UI:** **CONDITIONAL-GO (reduced-fields first).**  
+Do **not** ship a compact badge that requires flight numbers. Phase 3 may proceed with times/airline/stops/duration/price overlays and `POSSIBLE_MATCH` when flight# is absent; exact `MATCHED` needs expanded-card parse or a secondary detail fetch.
 
 ---
 
@@ -21,36 +21,47 @@ Synthetic samples prove the *architecture* (layered selectors, loud `EXTRACTION_
 
 ### 1) Can route/date/times/stops/duration/airline/price be extracted reliably?
 
-| Answer on synthetics | Answer on real GF |
-|----------------------|-------------------|
-| **Yes** for collapsed cards via aria + structural hooks | **PENDING-REAL-FIXTURES** |
+| Answer on synthetics | Answer on real GF (14 captures, 2026-08-09) |
+|----------------------|-----------------------------------------------|
+| **Yes** for collapsed cards via aria + structural hooks | **Yes** for collapsed fields via aria summaries + dedicated time/duration/price labels |
 
-Synthetic success does **not** generalize. Real GF must be captured per `docs/fixture-capture.md` and re-run through the same matrix.
+Real GF cards are plain `li` under `[role="list"]` (**no** `role="listitem"`). Primary anchor is the itinerary summary aria:
+
+`From {price} US dollars. {Nonstop|N stop} flight with {airline}. Leaves … at {dep} … arrives … at {arr}…. Total duration …. Layover…`
 
 ### 2) How stable are extraction anchors?
 
-| Layer | Expected stability | Spike evidence |
-|-------|--------------------|----------------|
-| `aria-label` / roles | Medium–high (best bet) | Primary layer on synthetics |
-| Structural position / landmarks | Medium | `data-afo-*` stand-ins; real GF needs role/relative paths |
-| Obfuscated class names | **Low** — last resort | Documented in `GF_CLASSNAME_FRAGILITY_REGISTER` |
+| Layer | Expected stability | Spike evidence (real) |
+|-------|--------------------|------------------------|
+| `aria-label` / roles | Medium–high (best bet) | **Primary** for search + collapsed card fields across all 14 fixtures |
+| Structural text (expanded) | Medium | Flight# / aircraft only appear as visible text (`F9 3787EconomyAirbus A320neo…`) |
+| Obfuscated class names | **Low** — last resort | `li.pIav2d` observed but **not** used as primary (registered in fragility list) |
 
-**24h re-capture stability diff:** **PENDING** — no human pair of same-search captures yet.  
-**Procedure when available:** capture `gf_*_YYYYMMDD.html` twice ~24h apart for the same search; run parser; diff which fields change layer or fail; append table to this doc.
+**24h re-capture stability diff:** **Partial (proxy).**  
+No true same-URL re-capture ~24h later yet (all HTML captured 2026-08-09). Proxy pairs (same route, adjacent departure dates) keep identical extraction **layers**:
+
+| Pair | Card layer | dep/arr/airline/price layers | Collapsed flight# |
+|------|------------|------------------------------|-------------------|
+| IAD→NRT 2026-08-27 vs 08-28 collapsed | aria | aria / aria / aria / aria | absent |
+| JFK→LAX 2026-09-05 vs 09-06 collapsed | aria | aria / aria / aria / aria | absent |
+
+**Follow-up still needed:** re-open one saved URL ~24h later, re-capture, and confirm aria strings did not rename.
 
 ### 3) Can extracted itinerary flow through `POST /v1/matches`?
 
-| Case | Result (synthetic host + mock-shaped offers) |
-|------|-----------------------------------------------|
-| Matching flight number / route / time | **MATCHED** (`test_gf_parse_roundtrip.py`) |
-| Wrong destination / flight | **NO_MATCH** with signals |
+| Case | Result |
+|------|--------|
+| Synthetic expanded host + matching mock offer | **MATCHED** (`test_roundtrip_matched_and_no_match_synthetic`) |
+| Real expanded host (flight# present) + matching mock offer | **MATCHED** (`test_roundtrip_matched_from_real_gf_host`) |
+| Real/synthetic host + wrong destination/flight | **NO_MATCH** |
 
-Evidence: `services/api/tests/test_gf_parse_roundtrip.py` → `POST /v1/matches`.  
-Still **PENDING-REAL-FIXTURES** for host itineraries sourced from real GF HTML.
+Evidence: `services/api/tests/test_gf_parse_roundtrip.py`. Host payloads come from `toHostItineraryPayload()` over real fixture parses (see `_spike-analysis.json` artifact from vitest).
 
 ---
 
-## Extraction success matrix (synthetic only)
+## Extraction success matrix
+
+### Synthetic (unchanged)
 
 Fixtures in `apps/extension/tests/samples/gf-parse/`.
 
@@ -63,16 +74,40 @@ Fixtures in `apps/extension/tests/samples/gf-parse/`.
 
 Broken fixture status: **`EXTRACTION_FAILURE`** (not silent empty).
 
-### Collapsed vs expanded
+### Real Google Flights (human captures)
+
+Layers below are for the **first itinerary card** after retuning selectors (aria first; className unused).
+
+| Fixture | origin | dest | date | dep | arr | airline | stops | duration | price | flight# | aircraft |
+|---------|--------|------|------|-----|-----|---------|-------|----------|-------|---------|----------|
+| BWI→DFW collapsed | aria | aria | aria | aria | aria | aria | aria | aria | aria | **absent** | **absent** |
+| BWI→DFW expanded | aria | aria | aria | aria | aria | aria | aria | aria | aria | structural | structural |
+| IAD→NRT 08-27 collapsed* | aria | aria | aria | aria | aria | aria | aria | aria | aria | structural† | structural† |
+| IAD→NRT 08-27 expanded | aria | aria | aria | aria | aria | aria | aria | aria | aria | structural | structural |
+| IAD→NRT 08-28 collapsed | aria | aria | aria | aria | aria | aria | aria | aria | aria | **absent** | **absent** |
+| IAD→NRT 08-28 expanded | aria | aria | aria | aria | aria | aria | aria | aria | aria | structural | structural |
+| JFK→LAX 09-05/06/08 collapsed | aria | aria | aria | aria | aria | aria | aria | aria | aria | **absent** | **absent** |
+| JFK→LAX 09-05/06/08 expanded | aria | aria | aria | aria | aria | aria | aria | aria | aria | structural | structural |
+| LAX→JFK 09-05 collapsed/expanded | aria | aria | aria | aria | aria | aria | aria | aria | aria | absent / structural | absent / structural |
+
+\* Some files named `collapsed` still contain one expanded row in the saved DOM.  
+† When a card is detected expanded, flight#/aircraft parse from visible text; collapsed cards force those fields null.
+
+**Sample real values (BWI→DFW collapsed):** Frontier, 2:24 PM→4:57 PM, nonstop, $94, date 2026-08-24.  
+**Sample real values (BWI→DFW expanded):** flight `F93787`, aircraft `Airbus A320neo`.
+
+### Collapsed vs expanded (real)
 
 | Field | Collapsed | Expanded |
 |-------|-----------|----------|
-| Times, airline, stops, duration, price | Present | Present |
-| Flight number | **Absent** (expected) | Present |
-| Aircraft | **Absent** (expected) | Present |
-| Operated by | Often absent | Present when codeshare |
+| Times, airline, stops, duration, price | Present (aria) | Present (aria) |
+| Flight number | **Absent** (expected) | Present (structural text) |
+| Aircraft | **Absent** (expected) | Present (structural text) |
+| Operated by | In summary aria when codeshare | Same |
 
-**Implication for Phase 3:** Compact badge cannot depend on flight numbers unless the card is expanded or a secondary fetch exists. Matcher may often land on **POSSIBLE_MATCH** (±60 window, no flight number) for collapsed-only overlays — consistent with ADR-006/013.
+**Implication for Phase 3:** Compact badge **must not** depend on flight numbers unless the user expands a row (or we add a detail scrape). Matcher will often land on **POSSIBLE_MATCH** (±60 window, no flight number) for collapsed-only overlays — consistent with ADR-006/013.
+
+**Metro caveat:** JFK→LAX 2026-09-06 form aria is city-only (`New York` / `Los Angeles`) without IATA; airport-code searches (BWI/DFW/IAD/NRT/JFK/LAX) encode codes in `Where from?/to?` aria.
 
 ---
 
@@ -80,11 +115,13 @@ Broken fixture status: **`EXTRACTION_FAILURE`** (not silent empty).
 
 | Anchor | Layer | Stability | Fallback |
 |--------|-------|-----------|----------|
-| `input[aria-label*="Where from"]` | aria | medium-high | structural search form position |
-| Results `[role="listitem"]` | aria/structural | medium | *(last)* obfuscated card class |
-| Departure `aria-label*="Departure time"` | aria | medium | structural time node |
-| `.afoFrag*` class stand-ins | className | **high risk** | never primary; alert on use |
-| Expanded-only flight number | structural/aria | medium | treat missing as collapsed; POSSIBLE_MATCH path |
+| `input[aria-label*="Where from"]` | aria | medium-high | structural search form; **avoid** bare `*="From"` (matches “Washington”) |
+| `Track prices … departing YYYY-MM-DD` | aria | medium | Departure chip text (non-ISO) |
+| Results `li` via summary `From … dollars` | aria | medium-high | *(last)* `li.pIav2d` |
+| `Departure time:` / `Arrival time:` **prefix** | aria | medium-high | summary “Leaves/arrives at …” clocks |
+| Summary “flight with {airline}” | aria | medium | — |
+| Expanded `XX NNNNEconomy{Aircraft}` text | structural | medium | treat missing as collapsed |
+| `li.pIav2d` / `.afoFrag*` | className | **high risk** | never primary; alert on use |
 
 Every class-name dependency is a **fragility risk**. Production parser should metric/log when `layer === 'className'`.
 
@@ -93,41 +130,41 @@ Every class-name dependency is a **fragility risk**. Production parser should me
 ## Loud failure behavior
 
 If `expectResults=true` and zero cards extract → status `EXTRACTION_FAILURE` with explicit message.  
-Covered by `synthetic_known_results_broken.html` vitest.
+Covered by `synthetic_known_results_broken.html` vitest. Real fixtures currently extract ≥1 card each (status `ok`).
 
 ---
 
 ## Architecture (supporting code)
 
-- Selectors **only** in `apps/extension/src/parsing/google-flights-selectors.ts`
-- Parser: `parse-google-flights.ts` (layered fallback; records layer per field)
+- Selectors **only** in `apps/extension/src/parsing/google-flights-selectors.ts` (+ `GF_DOM`)
+- Parser: `parse-google-flights.ts` (layered fallback; records layer per field; real-GF card discovery + expanded text for flight#/aircraft)
 - No extension manifest / content script / host permission changes
 - No live network; HTML from disk only
-- Vitest + happy-dom loads saved files
+- Vitest + happy-dom loads saved files (`tests/parse-google-flights.test.ts`)
 - Match round-trip via FastAPI `POST /v1/matches`
 
 ---
 
 ## Go / no-go for Phase 3 UI
 
-**NO-GO for shipping overlay-on-GF UI now.**
+**CONDITIONAL-GO for reduced-fields overlay UI; NO-GO for flight#-dependent compact badges.**
 
 Reasoning:
 
-1. Zero human-captured GF HTML in `tests/fixtures/google-flights/`.
-2. Synthetic success is necessary but not sufficient.
-3. Collapsed cards likely lack flight numbers → badge UX must respect POSSIBLE_MATCH rules (ADR-004/006).
-4. Need at least one 24h stability pair before trusting selectors.
+1. Fourteen human GF captures parse successfully with **aria-first** selectors.
+2. Collapsed fields needed for a useful overlay (times, airline, stops, duration, price, route/date) extract cleanly.
+3. Flight numbers / aircraft require expanded DOM text — not available on collapsed cards.
+4. `/v1/matches` returns **MATCHED** on real expanded hosts with flight numbers; collapsed hosts should expect **POSSIBLE_MATCH**.
+5. True 24h same-URL stability pair is still outstanding (proxy pairs look good).
 
-**Next human steps**
+**Approved next eng steps (still not full Phase 3 until you review)**
 
-1. Capture real fixtures per `docs/fixture-capture.md` (results + empty + expanded if possible).
-2. Re-run vitest against real files; fill the success matrix with real layers.
-3. Capture the same search ~24h later; attach stability diff.
-4. Re-evaluate: overlay-with-reduced-fields vs manual-import-first.
+1. ~~Retune selectors against real DOM~~ **done**
+2. ~~Wire real host itinerary → `/v1/matches`~~ **done**
+3. After review: scope Phase 3 UI to reduced-fields + POSSIBLE_MATCH UX; optional expand-to-enrich for MATCHED
 
-**Next eng steps (after captures, still not UI)**
+**Human follow-ups**
 
-1. Retune selectors against real DOM (keep literals in config module only).
-2. Wire parser output → `/v1/matches` in an integration test using real host itinerary.
-3. Only then propose Phase 3 UI scope for approval.
+1. Capture one same-URL fixture ~24h later; attach a true stability diff.
+2. Optional: empty/error GF states.
+3. Confirm metro-area searches (city-only form) product behavior (map city → airport vs require IATA).
