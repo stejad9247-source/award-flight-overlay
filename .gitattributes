@@ -1,0 +1,7 @@
+# Git LFS for large human-captured HTML fixtures (DISABLED by default).
+# If `pnpm fixtures:validate` warns that the fixture tree exceeds 50MB:
+#   1. Install Git LFS and run `git lfs install`
+#   2. Uncomment the rule below
+#   3. Migrate existing large files with `git lfs migrate` as needed
+#
+# apps/extension/tests/fixtures/**/*.html filter=lfs diff=lfs merge=lfs -text

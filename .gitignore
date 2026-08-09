@@ -57,3 +57,6 @@ Desktop.ini
 playwright-report/
 test-results/
 .nyc_output/
+
+# Personal strings for fixture redaction scan (never commit)
+.fixture-blocklist

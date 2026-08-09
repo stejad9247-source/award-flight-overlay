@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://award-flight-overlay.local/schemas/fixture-meta.schema.json",
+  "title": "BrowserFixtureMeta",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "source",
+    "captured_at",
+    "capture_method",
+    "logged_in",
+    "url",
+    "search_params",
+    "state",
+    "notes",
+    "expected_extractions"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable fixture id; usually the HTML filename stem"
+    },
+    "source": {
+      "type": "string",
+      "enum": ["google-flights", "amex-pointme"]
+    },
+    "captured_at": {
+      "type": "string",
+      "minLength": 1,
+      "description": "ISO-8601 datetime when the human captured the page"
+    },
+    "capture_method": {
+      "type": "string",
+      "enum": ["manual_save_as", "manual_devtools", "manual_other"]
+    },
+    "logged_in": {
+      "type": "boolean"
+    },
+    "url": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Capture URL with secrets stripped from query"
+    },
+    "search_params": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "state": {
+      "type": "string",
+      "enum": ["results", "empty", "error", "loading", "partial", "logged_out", "other"]
+    },
+    "notes": {
+      "type": "string"
+    },
+    "expected_extractions": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Freeform expected parser outputs for golden assertions"
+    }
+  }
+}
