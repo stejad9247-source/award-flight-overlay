@@ -134,7 +134,32 @@ class NormalizedSearchRequest(BaseModel):
 class MatchResult(BaseModel):
     verdict: MatchVerdict
     confidence: float = Field(ge=0.0, le=1.0)
-    explanation: str
+    explanation: str = Field(description="Human-readable join of evaluated signals")
+    signals: list[str] = Field(
+        default_factory=list,
+        description="Ordered list of every signal evaluated and its outcome",
+    )
+
+
+class MatchCompareRequest(BaseModel):
+    """Compare a host NormalizedItinerary to award offers (no DOM parsing)."""
+
+    host_itinerary: NormalizedItinerary
+    offers: list[AwardOffer] = Field(min_length=1)
+    cabin_flexible: bool = Field(
+        default=False,
+        description="When true, cabin mismatch is soft; otherwise hard NO_MATCH",
+    )
+
+
+class OfferMatchComparison(BaseModel):
+    offer_id: str
+    match: MatchResult
+
+
+class MatchCompareResponse(BaseModel):
+    results: list[OfferMatchComparison]
+    notes: list[str] = Field(default_factory=list)
 
 
 class AwardOffer(BaseModel):

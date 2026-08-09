@@ -19,7 +19,7 @@ from app.models import (
 from app.providers.manual_import import ManualImportProvider
 from app.providers.mock import MockAwardProvider
 from app.providers.pointsme_stub import PointsMeConnector
-from app.routers import searches
+from app.routers import matches, searches
 
 settings = get_settings()
 
@@ -30,10 +30,11 @@ class ProvidersResponse(BaseModel):
 
 app = FastAPI(
     title="Award Flight Overlay API",
-    version="0.2.0",
+    version="0.3.0",
     description=(
         "Local-first cash vs award comparison service (personal use). "
-        "Search jobs under /v1/searches are ephemeral in-memory in P2-T1."
+        "Search jobs under /v1/searches are ephemeral in-memory. "
+        "POST /v1/matches compares a provided host itinerary to award offers."
     ),
     responses={
         400: {"model": ErrorResponse, "description": "Structured application error"},
@@ -52,6 +53,7 @@ app.add_middleware(
 
 app.add_exception_handler(AppError, app_error_handler)
 app.include_router(searches.router)
+app.include_router(matches.router)
 
 
 def custom_openapi():

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, time, timedelta
 from hashlib import sha1
+from zoneinfo import ZoneInfo
 
+from app.airports_tz import zoneinfo_for
 from app.models import (
     AwardOffer,
     Cabin,
@@ -104,13 +106,16 @@ class MockAwardProvider:
         segments = self._build_segments(request, stops=stops, dep_hour=dep_hour, digest=digest)
         offer_id = f"mock-{digest[:12]}"
 
+        match_signals = [
+            "No host itinerary provided at search time",
+            "Run POST /v1/matches with a host NormalizedItinerary to score offers",
+            "Mock inventory alone never yields MATCHED",
+        ]
         match = MatchResult(
-            verdict=MatchVerdict.MATCHED,
-            confidence=0.72,
-            explanation=(
-                "Stub match: MockAwardProvider offer treated as MATCHED for the normalized "
-                "search shape. No host (Google Flights) itinerary comparison is performed yet."
-            ),
+            verdict=MatchVerdict.POSSIBLE_MATCH,
+            confidence=0.4,
+            explanation="; ".join(match_signals),
+            signals=match_signals,
         )
 
         ttl = self.capabilities.freshness_ttl_seconds
@@ -185,8 +190,8 @@ class MockAwardProvider:
                     destination=request.destination,
                     dep_local=dep_local,
                     arr_local=arr_local,
-                    dep_utc=dep_local.replace(tzinfo=UTC),
-                    arr_utc=arr_local.replace(tzinfo=UTC),
+                    dep_utc=self._local_to_utc(dep_local, request.origin),
+                    arr_utc=self._local_to_utc(arr_local, request.destination),
                     marketing_carrier="AA",
                     operating_carrier="AA",
                     flight_number=flight_num,
@@ -204,8 +209,8 @@ class MockAwardProvider:
                 destination="CLT",
                 dep_local=dep1,
                 arr_local=arr1,
-                dep_utc=dep1.replace(tzinfo=UTC),
-                arr_utc=arr1.replace(tzinfo=UTC),
+                dep_utc=self._local_to_utc(dep1, request.origin),
+                arr_utc=self._local_to_utc(arr1, "CLT"),
                 marketing_carrier="AA",
                 operating_carrier="AA",
                 flight_number=flight_num,
@@ -215,10 +220,15 @@ class MockAwardProvider:
                 destination=request.destination,
                 dep_local=dep2,
                 arr_local=arr2,
-                dep_utc=dep2.replace(tzinfo=UTC),
-                arr_utc=arr2.replace(tzinfo=UTC),
+                dep_utc=self._local_to_utc(dep2, "CLT"),
+                arr_utc=self._local_to_utc(arr2, request.destination),
                 marketing_carrier="AA",
                 operating_carrier="AA",
                 flight_number=f"AA{(int(digest[12:14], 16) % 900) + 100}",
             ),
         ]
+
+    @staticmethod
+    def _local_to_utc(local_naive: datetime, iata: str) -> datetime:
+        zi = zoneinfo_for(iata) or ZoneInfo("UTC")
+        return local_naive.replace(tzinfo=zi).astimezone(UTC)
