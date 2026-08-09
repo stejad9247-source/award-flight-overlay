@@ -33,7 +33,8 @@ def test_mock_provider_is_deterministic():
     assert len(a) == 1 and len(b) == 1
     assert a[0].model_dump(mode="json") == b[0].model_dump(mode="json")
     assert a[0].verification_status.value == "ESTIMATED"
-    assert a[0].match.verdict.value == "MATCHED"
+    assert a[0].match.verdict.value == "POSSIBLE_MATCH"
+    assert "never yields MATCHED" in a[0].match.explanation
     assert a[0].provenance.ingest_method == "mock"
 
 

@@ -1,0 +1,68 @@
+{
+  "name": "airport sequence mismatch (different connection city)",
+  "cabin_flexible": false,
+  "host": {
+    "cabin": "economy",
+    "stops": 1,
+    "passenger_count": 1,
+    "host_id": "fixture-host",
+    "segments": [
+      {
+        "origin": "BOS",
+        "destination": "CLT",
+        "dep_local": "2026-09-01T08:00:00",
+        "arr_local": "2026-09-01T10:30:00",
+        "dep_utc": "2026-09-01T12:00:00Z",
+        "arr_utc": "2026-09-01T14:30:00Z",
+        "marketing_carrier": "AA",
+        "operating_carrier": "AA",
+        "flight_number": "AA100"
+      },
+      {
+        "origin": "CLT",
+        "destination": "DFW",
+        "dep_local": "2026-09-01T12:00:00",
+        "arr_local": "2026-09-01T14:00:00",
+        "dep_utc": "2026-09-01T16:00:00Z",
+        "arr_utc": "2026-09-01T19:00:00Z",
+        "marketing_carrier": "AA",
+        "operating_carrier": "AA",
+        "flight_number": "AA200"
+      }
+    ]
+  },
+  "candidate": {
+    "cabin": "economy",
+    "stops": 1,
+    "passenger_count": 1,
+    "host_id": "fixture-award",
+    "segments": [
+      {
+        "origin": "BOS",
+        "destination": "ORD",
+        "dep_local": "2026-09-01T08:00:00",
+        "arr_local": "2026-09-01T10:00:00",
+        "dep_utc": "2026-09-01T12:00:00Z",
+        "arr_utc": "2026-09-01T15:00:00Z",
+        "marketing_carrier": "AA",
+        "operating_carrier": "AA",
+        "flight_number": "AA100"
+      },
+      {
+        "origin": "ORD",
+        "destination": "DFW",
+        "dep_local": "2026-09-01T12:00:00",
+        "arr_local": "2026-09-01T14:30:00",
+        "dep_utc": "2026-09-01T17:00:00Z",
+        "arr_utc": "2026-09-01T19:30:00Z",
+        "marketing_carrier": "AA",
+        "operating_carrier": "AA",
+        "flight_number": "AA200"
+      }
+    ]
+  },
+  "expect": {
+    "verdict": "NO_MATCH",
+    "signals_contain": ["airport sequence mismatch connections ['CLT'] vs ['ORD']"]
+  }
+}

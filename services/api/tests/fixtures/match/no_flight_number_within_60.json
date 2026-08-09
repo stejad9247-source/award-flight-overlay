@@ -1,0 +1,50 @@
+{
+  "name": "no flight number, within ±60 → POSSIBLE_MATCH only",
+  "cabin_flexible": false,
+  "host": {
+    "cabin": "economy",
+    "stops": 0,
+    "passenger_count": 1,
+    "host_id": "fixture-host",
+    "segments": [
+      {
+        "origin": "JFK",
+        "destination": "LAX",
+        "dep_local": "2026-09-01T10:00:00",
+        "arr_local": "2026-09-01T13:00:00",
+        "dep_utc": "2026-09-01T14:00:00Z",
+        "arr_utc": "2026-09-01T20:00:00Z",
+        "marketing_carrier": "AA",
+        "operating_carrier": "AA",
+        "flight_number": null
+      }
+    ]
+  },
+  "candidate": {
+    "cabin": "economy",
+    "stops": 0,
+    "passenger_count": 1,
+    "host_id": "fixture-award",
+    "segments": [
+      {
+        "origin": "JFK",
+        "destination": "LAX",
+        "dep_local": "2026-09-01T10:45:00",
+        "arr_local": "2026-09-01T13:40:00",
+        "dep_utc": "2026-09-01T14:45:00Z",
+        "arr_utc": "2026-09-01T20:40:00Z",
+        "marketing_carrier": "AA",
+        "operating_carrier": "AA",
+        "flight_number": null
+      }
+    ]
+  },
+  "expect": {
+    "verdict": "POSSIBLE_MATCH",
+    "signals_contain": [
+      "flight_number absent",
+      "departure_time Δ45 min within ±60 window",
+      "never yields MATCHED"
+    ]
+  }
+}

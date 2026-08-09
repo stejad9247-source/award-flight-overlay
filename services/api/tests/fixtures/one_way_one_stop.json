@@ -13,6 +13,6 @@
     "min_offers": 1,
     "stops": 1,
     "verification_status": "ESTIMATED",
-    "match_verdict": "MATCHED"
+    "match_verdict": "POSSIBLE_MATCH"
   }
 }

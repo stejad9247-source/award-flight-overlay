@@ -20,6 +20,7 @@ def test_openapi_contains_search_paths_and_schemas():
     assert "/v1/searches" in paths
     assert "/v1/searches/{search_id}" in paths
     assert "/v1/searches/{search_id}/results" in paths
+    assert "/v1/matches" in paths
     post = paths["/v1/searches"]["post"]
     params = post.get("parameters") or []
     names = {p.get("name") for p in params}
@@ -32,6 +33,9 @@ def test_openapi_contains_search_paths_and_schemas():
         "SearchResultsResponse",
         "AwardOffer",
         "MatchResult",
+        "MatchCompareRequest",
+        "MatchCompareResponse",
+        "NormalizedItinerary",
         "DataProvenance",
         "ProviderCapabilities",
         "ErrorResponse",
@@ -88,6 +92,8 @@ def test_checked_in_openapi_matches_app():
         "SearchResultsResponse",
         "AwardOffer",
         "MatchResult",
+        "MatchCompareRequest",
+        "MatchCompareResponse",
         "ErrorResponse",
     }
     assert required <= set(live["components"]["schemas"])

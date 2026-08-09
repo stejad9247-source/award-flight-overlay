@@ -1,0 +1,46 @@
+{
+  "name": "cabin mismatch → NO_MATCH",
+  "cabin_flexible": false,
+  "host": {
+    "cabin": "economy",
+    "stops": 0,
+    "passenger_count": 1,
+    "host_id": "fixture-host",
+    "segments": [
+      {
+        "origin": "JFK",
+        "destination": "LAX",
+        "dep_local": "2026-09-01T12:00:00",
+        "arr_local": "2026-09-01T15:00:00",
+        "dep_utc": "2026-09-01T16:00:00Z",
+        "arr_utc": "2026-09-01T22:00:00Z",
+        "marketing_carrier": "AA",
+        "operating_carrier": "AA",
+        "flight_number": "AA50"
+      }
+    ]
+  },
+  "candidate": {
+    "cabin": "business",
+    "stops": 0,
+    "passenger_count": 1,
+    "host_id": "fixture-award",
+    "segments": [
+      {
+        "origin": "JFK",
+        "destination": "LAX",
+        "dep_local": "2026-09-01T12:00:00",
+        "arr_local": "2026-09-01T15:00:00",
+        "dep_utc": "2026-09-01T16:00:00Z",
+        "arr_utc": "2026-09-01T22:00:00Z",
+        "marketing_carrier": "AA",
+        "operating_carrier": "AA",
+        "flight_number": "AA50"
+      }
+    ]
+  },
+  "expect": {
+    "verdict": "NO_MATCH",
+    "signals_contain": ["cabin mismatch economy vs business"]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "name": "same flight number, outside ±30 window → NO_MATCH",
+  "cabin_flexible": false,
+  "host": {
+    "cabin": "economy",
+    "stops": 0,
+    "passenger_count": 1,
+    "host_id": "fixture-host",
+    "segments": [
+      {
+        "origin": "ORD",
+        "destination": "MIA",
+        "dep_local": "2026-09-01T09:00:00",
+        "arr_local": "2026-09-01T13:00:00",
+        "dep_utc": "2026-09-01T14:00:00Z",
+        "arr_utc": "2026-09-01T17:00:00Z",
+        "marketing_carrier": "UA",
+        "operating_carrier": "UA",
+        "flight_number": "UA456"
+      }
+    ]
+  },
+  "candidate": {
+    "cabin": "economy",
+    "stops": 0,
+    "passenger_count": 1,
+    "host_id": "fixture-award",
+    "segments": [
+      {
+        "origin": "ORD",
+        "destination": "MIA",
+        "dep_local": "2026-09-01T09:45:00",
+        "arr_local": "2026-09-01T13:40:00",
+        "dep_utc": "2026-09-01T14:45:00Z",
+        "arr_utc": "2026-09-01T17:40:00Z",
+        "marketing_carrier": "UA",
+        "operating_carrier": "UA",
+        "flight_number": "UA456"
+      }
+    ]
+  },
+  "expect": {
+    "verdict": "NO_MATCH",
+    "signals_contain": ["flight_number exact (UA456)", "departure_time Δ45 min outside ±30 window"]
+  }
+}

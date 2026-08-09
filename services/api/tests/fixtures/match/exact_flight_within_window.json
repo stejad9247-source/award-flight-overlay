@@ -1,0 +1,51 @@
+{
+  "name": "exact match: flight number + within ±30 window",
+  "cabin_flexible": false,
+  "host": {
+    "cabin": "economy",
+    "stops": 0,
+    "passenger_count": 1,
+    "host_id": "fixture-host",
+    "segments": [
+      {
+        "origin": "JFK",
+        "destination": "LAX",
+        "dep_local": "2026-09-01T14:00:00",
+        "arr_local": "2026-09-01T17:00:00",
+        "dep_utc": "2026-09-01T18:00:00Z",
+        "arr_utc": "2026-09-02T00:00:00Z",
+        "marketing_carrier": "DL",
+        "operating_carrier": "DL",
+        "flight_number": "DL123"
+      }
+    ]
+  },
+  "candidate": {
+    "cabin": "economy",
+    "stops": 0,
+    "passenger_count": 1,
+    "host_id": "fixture-award",
+    "segments": [
+      {
+        "origin": "JFK",
+        "destination": "LAX",
+        "dep_local": "2026-09-01T14:14:00",
+        "arr_local": "2026-09-01T17:10:00",
+        "dep_utc": "2026-09-01T18:14:00Z",
+        "arr_utc": "2026-09-02T00:10:00Z",
+        "marketing_carrier": "DL",
+        "operating_carrier": "DL",
+        "flight_number": "DL123"
+      }
+    ]
+  },
+  "expect": {
+    "verdict": "MATCHED",
+    "signals_contain": [
+      "flight_number exact (DL123)",
+      "departure_time Δ14 min within ±30 window",
+      "origin/destination match JFK-LAX",
+      "cabin match economy"
+    ]
+  }
+}

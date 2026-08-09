@@ -1,0 +1,57 @@
+{
+  "name": "segment count mismatch",
+  "cabin_flexible": false,
+  "host": {
+    "cabin": "economy",
+    "stops": 0,
+    "passenger_count": 1,
+    "host_id": "fixture-host",
+    "segments": [
+      {
+        "origin": "JFK",
+        "destination": "LAX",
+        "dep_local": "2026-09-01T09:00:00",
+        "arr_local": "2026-09-01T12:00:00",
+        "dep_utc": "2026-09-01T13:00:00Z",
+        "arr_utc": "2026-09-01T19:00:00Z",
+        "marketing_carrier": "B6",
+        "operating_carrier": "B6",
+        "flight_number": "B615"
+      }
+    ]
+  },
+  "candidate": {
+    "cabin": "economy",
+    "stops": 1,
+    "passenger_count": 1,
+    "host_id": "fixture-award",
+    "segments": [
+      {
+        "origin": "JFK",
+        "destination": "DEN",
+        "dep_local": "2026-09-01T09:00:00",
+        "arr_local": "2026-09-01T11:30:00",
+        "dep_utc": "2026-09-01T13:00:00Z",
+        "arr_utc": "2026-09-01T17:30:00Z",
+        "marketing_carrier": "B6",
+        "operating_carrier": "B6",
+        "flight_number": "B615"
+      },
+      {
+        "origin": "DEN",
+        "destination": "LAX",
+        "dep_local": "2026-09-01T13:00:00",
+        "arr_local": "2026-09-01T14:30:00",
+        "dep_utc": "2026-09-01T19:00:00Z",
+        "arr_utc": "2026-09-01T21:30:00Z",
+        "marketing_carrier": "B6",
+        "operating_carrier": "B6",
+        "flight_number": "B616"
+      }
+    ]
+  },
+  "expect": {
+    "verdict": "NO_MATCH",
+    "signals_contain": ["segment_count mismatch 1 vs 2"]
+  }
+}
