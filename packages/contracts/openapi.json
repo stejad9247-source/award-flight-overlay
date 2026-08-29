@@ -506,6 +506,257 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "ManualAwardImport": {
+        "description": "One user-supplied award availability row (Mode B).\n\nDeliberately flatter than AwardOffer: the user types or exports these, so\nthe API accepts a minimal shape and derives the rest.",
+        "properties": {
+          "arr_local": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arr Local"
+          },
+          "booking_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Link"
+          },
+          "cabin": {
+            "$ref": "#/components/schemas/Cabin",
+            "default": "economy"
+          },
+          "dep_local": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Local departure datetime; defaults to 00:00 on departure_date",
+            "title": "Dep Local"
+          },
+          "departure_date": {
+            "format": "date",
+            "title": "Departure Date",
+            "type": "string"
+          },
+          "destination": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Destination",
+            "type": "string"
+          },
+          "flight_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flight Number"
+          },
+          "marketing_carrier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marketing Carrier"
+          },
+          "operating_carrier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operating Carrier"
+          },
+          "origin": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Origin",
+            "type": "string"
+          },
+          "points": {
+            "minimum": 0.0,
+            "title": "Points",
+            "type": "integer"
+          },
+          "program": {
+            "description": "e.g. aa_aadvantage",
+            "minLength": 1,
+            "title": "Program",
+            "type": "string"
+          },
+          "seats": {
+            "default": 1,
+            "minimum": 0.0,
+            "title": "Seats",
+            "type": "integer"
+          },
+          "source_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the user got this row (free text, kept in provenance)",
+            "title": "Source Note"
+          },
+          "tax_currency": {
+            "default": "USD",
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Tax Currency",
+            "type": "string"
+          },
+          "taxes_fees": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Taxes Fees",
+            "type": "number"
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "departure_date",
+          "program",
+          "points"
+        ],
+        "title": "ManualAwardImport",
+        "type": "object"
+      },
+      "ManualImportRejection": {
+        "properties": {
+          "index": {
+            "description": "Position in the submitted list",
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "reason"
+        ],
+        "title": "ManualImportRejection",
+        "type": "object"
+      },
+      "ManualImportRequest": {
+        "properties": {
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/ManualAwardImport"
+            },
+            "minItems": 1,
+            "title": "Offers",
+            "type": "array"
+          },
+          "replace_existing": {
+            "default": false,
+            "description": "Clear previously imported rows before adding these",
+            "title": "Replace Existing",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "offers"
+        ],
+        "title": "ManualImportRequest",
+        "type": "object"
+      },
+      "ManualImportResponse": {
+        "properties": {
+          "accepted": {
+            "minimum": 0.0,
+            "title": "Accepted",
+            "type": "integer"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "rejected": {
+            "items": {
+              "$ref": "#/components/schemas/ManualImportRejection"
+            },
+            "title": "Rejected",
+            "type": "array"
+          },
+          "total_stored": {
+            "minimum": 0.0,
+            "title": "Total Stored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accepted",
+          "total_stored"
+        ],
+        "title": "ManualImportResponse",
+        "type": "object"
+      },
+      "ManualImportSummary": {
+        "properties": {
+          "programs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Programs",
+            "type": "array"
+          },
+          "routes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Routes",
+            "type": "array"
+          },
+          "total_stored": {
+            "minimum": 0.0,
+            "title": "Total Stored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_stored"
+        ],
+        "title": "ManualImportSummary",
+        "type": "object"
+      },
       "MatchCompareRequest": {
         "description": "Compare a host NormalizedItinerary to award offers (no DOM parsing).",
         "properties": {
@@ -1364,6 +1615,321 @@
         "summary": "Ingest Client Log",
         "tags": [
           "diagnostics"
+        ]
+      }
+    },
+    "/v1/imports": {
+      "delete": {
+        "operationId": "delete_imports_v1_imports_delete",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualImportSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Structured application error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dependency/provider unavailable"
+          }
+        },
+        "summary": "Delete all stored imports",
+        "tags": [
+          "imports"
+        ]
+      },
+      "get": {
+        "operationId": "get_imports_v1_imports_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualImportSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Structured application error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dependency/provider unavailable"
+          }
+        },
+        "summary": "Summarize stored imports",
+        "tags": [
+          "imports"
+        ]
+      },
+      "post": {
+        "operationId": "create_import_v1_imports_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManualImportResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Validation error"
+          },
+          "401": {
+            "description": "Invalid API token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Provider disabled"
+          }
+        },
+        "summary": "Import user-supplied award availability",
+        "tags": [
+          "imports"
+        ]
+      }
+    },
+    "/v1/imports/export": {
+      "get": {
+        "operationId": "export_imports_v1_imports_export_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManualAwardImport"
+                  },
+                  "title": "Response Export Imports V1 Imports Export Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Structured application error"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Dependency/provider unavailable"
+          }
+        },
+        "summary": "Export stored imports as submitted (user-owned data)",
+        "tags": [
+          "imports"
         ]
       }
     },

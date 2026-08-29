@@ -199,6 +199,62 @@ class SearchResponse(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
+class ManualAwardImport(BaseModel):
+    """
+    One user-supplied award availability row (Mode B).
+
+    Deliberately flatter than AwardOffer: the user types or exports these, so
+    the API accepts a minimal shape and derives the rest.
+    """
+
+    origin: str = Field(min_length=3, max_length=3)
+    destination: str = Field(min_length=3, max_length=3)
+    departure_date: date
+    program: str = Field(min_length=1, description="e.g. aa_aadvantage")
+    points: int = Field(ge=0)
+    taxes_fees: float = Field(default=0.0, ge=0)
+    tax_currency: str = Field(default="USD", min_length=3, max_length=3)
+    cabin: Cabin = Cabin.ECONOMY
+    seats: int = Field(default=1, ge=0)
+    dep_local: datetime | None = Field(
+        default=None, description="Local departure datetime; defaults to 00:00 on departure_date"
+    )
+    arr_local: datetime | None = None
+    marketing_carrier: str | None = None
+    operating_carrier: str | None = None
+    flight_number: str | None = None
+    booking_link: str | None = None
+    source_note: str | None = Field(
+        default=None, description="Where the user got this row (free text, kept in provenance)"
+    )
+
+
+class ManualImportRequest(BaseModel):
+    offers: list[ManualAwardImport] = Field(min_length=1)
+    replace_existing: bool = Field(
+        default=False,
+        description="Clear previously imported rows before adding these",
+    )
+
+
+class ManualImportRejection(BaseModel):
+    index: int = Field(ge=0, description="Position in the submitted list")
+    reason: str
+
+
+class ManualImportResponse(BaseModel):
+    accepted: int = Field(ge=0)
+    rejected: list[ManualImportRejection] = Field(default_factory=list)
+    total_stored: int = Field(ge=0)
+    notes: list[str] = Field(default_factory=list)
+
+
+class ManualImportSummary(BaseModel):
+    total_stored: int = Field(ge=0)
+    programs: list[str] = Field(default_factory=list)
+    routes: list[str] = Field(default_factory=list)
+
+
 class SearchResultsResponse(BaseModel):
     search_id: UUID
     status: SearchStatus

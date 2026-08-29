@@ -10,6 +10,7 @@ from app.models import (
     SearchStatus,
 )
 from app.normalize import normalize_search_request
+from app.providers.manual_import import ManualImportProvider
 from app.providers.mock import MockAwardProvider
 from app.providers.pointsme_stub import PointsMeConnector
 from app.search_store import SearchRecord, SearchStore, get_search_store
@@ -28,10 +29,12 @@ class SearchService:
         store: SearchStore | None = None,
         settings: Settings | None = None,
         mock: MockAwardProvider | None = None,
+        manual: ManualImportProvider | None = None,
     ) -> None:
         self.store = store or get_search_store()
         self.settings = settings or get_settings()
         self.mock = mock or MockAwardProvider()
+        self.manual = manual or ManualImportProvider()
 
     def create_search(
         self,
@@ -58,17 +61,35 @@ class SearchService:
         if _POINTS_ME_PROBE.invoked:
             _POINTS_ME_PROBE.invoked = False
 
+        provider_ids = ["mock"]
+        if self.settings.providers_manual_import_enabled:
+            provider_ids.append("manual_import")
+
         rec = self.store.create(
             normalized,
-            provider_ids=["mock"],
+            provider_ids=provider_ids,
             idempotency_key=idempotency_key,
         )
+
         offers = self.mock.search_awards(normalized)
         notes = [
             "Ephemeral in-memory search state (P2-T1); not persisted across restarts.",
-            "Results from MockAwardProvider only; not live inventory.",
+            "Mock offers are synthetic, not live inventory.",
             "Match verdicts are stubs; no Google Flights host matching yet.",
         ]
+
+        if self.settings.providers_manual_import_enabled:
+            imported = self.manual.search_awards(normalized)
+            if imported:
+                offers = offers + imported
+                notes.append(
+                    f"{len(imported)} user-imported offer(s) included; "
+                    "user-supplied and unverified by this project."
+                )
+
+        # Cheapest first across every provider so the overlay badge and side
+        # panel rank the same way.
+        offers.sort(key=lambda o: o.points)
         if not offers:
             self.store.finalize(
                 rec.search_id,
