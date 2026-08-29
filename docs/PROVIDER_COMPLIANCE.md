@@ -46,7 +46,7 @@ When capturing Google Flights (or other host) HTML for tests:
 | Mock award provider | A | Synthetic | None | **Full implementation** | Approved for all environments |
 | Manual import (JSON/CSV) | B | User-supplied | None | Import API + validation | User responsible for source legality; we store user-owned imports only |
 | points.me | C | **Blocked for live** | Would require official/authorized path | Interface + feature flag + consent UX + **mock only** | **Blocked:** no public/partner/developer API; Gateway is a private B2B embed for issuers (re-verified 2026-08-29, ADR-016) |
-| seats.aero Partner API | D | **Candidate — pending approval** | Personal Pro key (`Partner-Authorization`), env/keychain only | Adapter behind `PROVIDERS_SEATSAERO_ENABLED=false` | Official documented API; Pro key is **non-commercial personal use**, 1,000 req/day shared quota, vendor may geo-restrict. See ADR-015 |
+| seats.aero Partner API | D | **Rejected** | Would need a paid Pro plan | None | Official API exists and is compliant, but requires a paid subscription the owner has ruled out (ADR-015). Not implemented. |
 | Official / licensed award API (other) | D | Future | API keys via env/keychain | Adapter **template** only | Pending vendor selection + contract |
 | Amex Membership Rewards | Transfer rules reference data | Static/user-maintained tables or licensed feed | None for static; never Amex login | Transfer rule tables with `observedAt` / source | **No** Amex credential automation; user verifies in Amex UI before transfer |
 | Airline award engines | Future | Official API or manual | Per airline | Deferred | Per-airline ADR required |
@@ -107,7 +107,7 @@ Must **not** send:
 | `PROVIDERS_MOCK_ENABLED` | `true` | Mock provider |
 | `PROVIDERS_MANUAL_IMPORT_ENABLED` | `true` | Manual import |
 | `PROVIDERS_POINTSME_ENABLED` | `false` | Live points.me (blocked; ADR-009 / ADR-016) |
-| `PROVIDERS_SEATSAERO_ENABLED` | `false` | seats.aero Partner API (ADR-015; needs approval + key) |
+| `PROVIDERS_SEATSAERO_ENABLED` | n/a | Not implemented — ADR-015 rejected (paid plan) |
 | `PROVIDERS_OFFICIAL_API_ENABLED` | `false` | Licensed API |
 
 ## 9. Review checklist (before enabling any live provider)
@@ -127,6 +127,7 @@ Must **not** send:
 | B-PM-001 | No documented official points.me integration path | No live Mode C | Interface + mock + flag | Human + lead |
 | B-GF-001 | Google Flights DOM is proprietary and may change | Parser breakage | Fail closed + fixtures + adapter version | Engineering |
 | B-API-001 | No licensed award API selected | No live Mode D | Adapter template + mock/manual | Human |
-| B-SA-001 | seats.aero Pro key is non-commercial and quota-limited (1,000/day, geo-restricted at vendor discretion) | Live Mode D limited to personal use; commercial needs written agreement | Local daily cap + cache + fail closed; flag default off | Human |
+| B-SA-001 | seats.aero Partner API requires a paid Pro plan | No live Mode D via seats.aero (ADR-015 rejected) | Mock provider + manual import | Human |
+| B-DATA-001 | No zero-cost source of real multi-program award availability exists | All award figures are synthetic unless user-imported | Manual import (Mode B) is the only real-data path; label everything ESTIMATED | Human |
 
 Update this register whenever a blocker is cleared or a new one appears.

@@ -11,12 +11,19 @@ Persistent memory for the autonomous delivery loop.
 | Phase | **3 — P3-T1 shipped and live-verified; P3-T2 partially done** |
 | Current goal | Human decision on ADR-015 (seats.aero) and round-trip strategy |
 
-## Awaiting human approval
+## Provider decisions closed (2026-08-29)
+
+| Item | Outcome |
+|------|---------|
+| **ADR-015** seats.aero | **Rejected** — official API is compliant but needs a paid Pro plan; owner rules out paid subscriptions. |
+| **ADR-016** point.me | **Blocked** — no public/partner/developer API at any price; session-cookie automation forbidden. |
+| **Consequence** | No zero-cost live award feed exists (B-DATA-001). Real data must come from **manual import (Mode B)**. |
+
+## Awaiting human input
 
 | Item | Needs |
 |------|-------|
-| **ADR-015** seats.aero Partner API (P5-T0 gate) | Approval + confirmation the account has a Pro key with API access enabled. No live call until then. |
-| **Round-trip strategy** (P3-T2 remainder) | Decision: keep skipping, outbound-only with CPP suppressed, or full round-trip. Blocked on a captured round-trip fixture. |
+| **Round-trip strategy** (P3-T2 remainder) | Captured round-trip fixture, plus a decision on round-trip cash price vs CPP. |
 
 ## Live verification (2026-08-29, JFK→LAX Sep 16)
 

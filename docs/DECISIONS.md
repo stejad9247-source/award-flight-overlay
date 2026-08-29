@@ -127,7 +127,7 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
 
 ## ADR-015: seats.aero Partner API as the first live award provider (Mode D)
 
-- **Status:** Proposed (2026-08-29, P5-T0) — **requires human approval before any live call**
+- **Status:** **Rejected** (2026-08-29). The Partner API requires a paid seats.aero Pro plan, and the project owner has ruled out paid subscriptions and memberships. Recorded in full because the technical and compliance analysis stands if that constraint ever changes.
 - **Context:** ADR-002 bars live award automation without an authorized path, and B-API-001 records that no licensed API had been selected. seats.aero publishes an official Partner API (`developers.seats.aero`) with documented authentication, quotas, and terms. Unlike points.me, this is a vendor-sanctioned machine interface, so it can satisfy the Mode D slot rather than the forbidden scraping path.
 - **Terms as documented by the vendor (2026-08-29):**
   - Pro subscribers may generate a personal key (`pro_…`) in account settings; commercial use requires a separate written agreement.
@@ -142,8 +142,8 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
   - **Verification honesty:** seats.aero returns cached availability. Offers map to `ESTIMATED`/`CACHED`, never `CONFIRMED`, and ADR-004/ADR-013 fail-closed matching is unchanged. A live provider does not relax the ADR-014 rule that collapsed rows show `POSSIBLE_MATCH` only.
   - **Data minimization:** only route, date, cabin, and passenger count go to the vendor. No host page HTML, no Google cookies, no user identifiers.
   - **Redaction:** the key is masked in logs, diagnostics, and `POST /v1/client-logs`.
-- **Consequences:** Clears B-API-001 for personal use if approved. CI remains fixture-only and never calls the vendor; provider tests use recorded response fixtures.
-- **Revisit when:** the user needs commercial use, the vendor changes quota/terms, or OAuth is preferred over a personal key.
+- **Consequences:** B-API-001 stays open; no live award feed. Award data comes from the mock provider (synthetic, development only) and manual import (Mode B), which is the only zero-cost path to real inventory.
+- **Revisit when:** the owner is willing to hold a paid Pro plan, or seats.aero offers a free tier.
 
 ## ADR-016: point.me remains blocked (no official integration path)
 
@@ -173,5 +173,5 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
 | ADR-012 | OpenAPI hand-sync until codegen | Accepted (temporary) |
 | ADR-013 | Explainable matcher scoring | Accepted |
 | ADR-014 | Expansion-upgrade reduced-fields overlay | Accepted |
-| ADR-015 | seats.aero Partner API as first live provider | **Proposed — needs approval** |
+| ADR-015 | seats.aero Partner API as first live provider | Rejected (paid plan required) |
 | ADR-016 | point.me stays blocked (no official API) | Accepted |

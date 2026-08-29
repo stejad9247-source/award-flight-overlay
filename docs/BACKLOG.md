@@ -81,8 +81,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 | ID | Task | Acceptance criteria |
 |----|------|---------------------|
-| P5-T0 | Compliance ADR + threat model update | `[~]` ADR-015 (seats.aero) + ADR-016 (point.me blocked) drafted; **human approval outstanding** |
-| P5-T1 | One official/licensed adapter **or** keep mock/manual | `SeatsAeroProvider` behind flag; live calls only after ADR-015 approved |
+| P5-T0 | Compliance ADR + threat model update | `[x]` ADR-015 seats.aero **rejected** (paid plan); ADR-016 point.me **blocked** (no API). Decisions recorded 2026-08-29 |
+| P5-T1 | One official/licensed adapter **or** keep mock/manual | `[x]` Outcome: **keep mock + manual import**. No live provider is reachable at zero cost (B-DATA-001) |
 
 ---
 
