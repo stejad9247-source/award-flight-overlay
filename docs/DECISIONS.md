@@ -125,6 +125,34 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
   - Side panel is the details surface (ADR-008); CPP is computed client-side from GF cash + award taxes with ADR-006 thresholds; Amex paths are a static curated table with irreversibility warning.
 - **Consequences:** Compact badges never claim confirmed awards without an expanded flight number. Host-page manipulation remains forbidden.
 
+## ADR-015: seats.aero Partner API as the first live award provider (Mode D)
+
+- **Status:** Proposed (2026-08-29, P5-T0) — **requires human approval before any live call**
+- **Context:** ADR-002 bars live award automation without an authorized path, and B-API-001 records that no licensed API had been selected. seats.aero publishes an official Partner API (`developers.seats.aero`) with documented authentication, quotas, and terms. Unlike points.me, this is a vendor-sanctioned machine interface, so it can satisfy the Mode D slot rather than the forbidden scraping path.
+- **Terms as documented by the vendor (2026-08-29):**
+  - Pro subscribers may generate a personal key (`pro_…`) in account settings; commercial use requires a separate written agreement.
+  - Auth is a `Partner-Authorization` header. An OAuth2 "Login with seats.aero" flow also exists for consumer apps.
+  - Quota is **1,000 requests/day**, reset at midnight UTC, shared across a user's personal key and any connected OAuth apps.
+  - Vendor may restrict access by geography or at its discretion.
+- **Decision:** Implement `SeatsAeroProvider` behind `PROVIDERS_SEATSAERO_ENABLED` (default `false`), subject to:
+  - **Key never leaves the local API service.** It is read from env/keychain, is never sent to the extension, never embedded in the bundle, and never reachable from page context. The content script continues to talk only to `127.0.0.1:8791`.
+  - **Personal, non-commercial use only** under the Pro key. Commercial use stays blocked pending a written agreement.
+  - **Quota is enforced locally**, not just remembered: a hard daily counter well under 1,000, plus the existing search/match caching, so an overlay bug cannot burn the user's shared allowance.
+  - **Fail closed** on 401/403/429 and on quota exhaustion: surface provider-unavailable and fall back to mock/manual. No retries that evade limits, no key rotation loops, no alternate transports.
+  - **Verification honesty:** seats.aero returns cached availability. Offers map to `ESTIMATED`/`CACHED`, never `CONFIRMED`, and ADR-004/ADR-013 fail-closed matching is unchanged. A live provider does not relax the ADR-014 rule that collapsed rows show `POSSIBLE_MATCH` only.
+  - **Data minimization:** only route, date, cabin, and passenger count go to the vendor. No host page HTML, no Google cookies, no user identifiers.
+  - **Redaction:** the key is masked in logs, diagnostics, and `POST /v1/client-logs`.
+- **Consequences:** Clears B-API-001 for personal use if approved. CI remains fixture-only and never calls the vendor; provider tests use recorded response fixtures.
+- **Revisit when:** the user needs commercial use, the vendor changes quota/terms, or OAuth is preferred over a personal key.
+
+## ADR-016: point.me remains blocked (no official integration path)
+
+- **Status:** Accepted (2026-08-29) — supersedes the "revisit" note on ADR-009 with current evidence
+- **Context:** Re-checked on 2026-08-29 at the user's request. point.me publishes **no public, partner, or developer API**. Its only integrations are private embedded deals (Gateway) sold to financial institutions and loyalty programs; the Amex and Bilt experiences are issuer-embedded, not developer-accessible. A personal point.me subscription conveys no machine-integration right.
+- **Decision:** B-PM-001 stands. Live Mode C remains rejected. Specifically, the community approach of reading the browser session cookie and exchanging it for a token is **forbidden** here: it is exactly the cookie reuse and authenticated-session automation barred by `PROVIDER_COMPLIANCE.md` §4 and ADR-009, regardless of whether the user holds a valid subscription.
+- **Alternative offered:** award coverage comes from seats.aero (ADR-015) and manual import (Mode B), which accepts user-exported data the user is entitled to.
+- **Revisit when:** point.me publishes a developer API, or the user obtains written authorization from point.me.
+
 ---
 
 ## Decision log index
@@ -145,3 +173,5 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
 | ADR-012 | OpenAPI hand-sync until codegen | Accepted (temporary) |
 | ADR-013 | Explainable matcher scoring | Accepted |
 | ADR-014 | Expansion-upgrade reduced-fields overlay | Accepted |
+| ADR-015 | seats.aero Partner API as first live provider | **Proposed — needs approval** |
+| ADR-016 | point.me stays blocked (no official API) | Accepted |

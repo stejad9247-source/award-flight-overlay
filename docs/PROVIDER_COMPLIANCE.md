@@ -1,7 +1,7 @@
 # Provider & Host Compliance Matrix
 
-**Status:** Phase 0 (design)  
-**Last updated:** 2026-08-07  
+**Status:** Phase 0 (design); provider matrix revisited 2026-08-29 for P5-T0  
+**Last updated:** 2026-08-29  
 **Rule:** If blocked by API access, auth, or terms, implement a compliant adapter interface + deterministic mock and **record the blocker**. Never bypass protections or automate credentials.
 
 ## 1. Principles
@@ -45,8 +45,9 @@ When capturing Google Flights (or other host) HTML for tests:
 |---------------|---------|------------|------|-----------------|-------------------|
 | Mock award provider | A | Synthetic | None | **Full implementation** | Approved for all environments |
 | Manual import (JSON/CSV) | B | User-supplied | None | Import API + validation | User responsible for source legality; we store user-owned imports only |
-| points.me | C | **Blocked for live** | Would require official/authorized path | Interface + feature flag + consent UX + **mock only** | **Blocked:** no documented official API / ToS-approved automation path on file |
-| Official / licensed award API | D | Future | API keys via env/keychain | Adapter **template** only | Pending vendor selection + contract |
+| points.me | C | **Blocked for live** | Would require official/authorized path | Interface + feature flag + consent UX + **mock only** | **Blocked:** no public/partner/developer API; Gateway is a private B2B embed for issuers (re-verified 2026-08-29, ADR-016) |
+| seats.aero Partner API | D | **Candidate — pending approval** | Personal Pro key (`Partner-Authorization`), env/keychain only | Adapter behind `PROVIDERS_SEATSAERO_ENABLED=false` | Official documented API; Pro key is **non-commercial personal use**, 1,000 req/day shared quota, vendor may geo-restrict. See ADR-015 |
+| Official / licensed award API (other) | D | Future | API keys via env/keychain | Adapter **template** only | Pending vendor selection + contract |
 | Amex Membership Rewards | Transfer rules reference data | Static/user-maintained tables or licensed feed | None for static; never Amex login | Transfer rule tables with `observedAt` / source | **No** Amex credential automation; user verifies in Amex UI before transfer |
 | Airline award engines | Future | Official API or manual | Per airline | Deferred | Per-airline ADR required |
 
@@ -60,7 +61,9 @@ When capturing Google Flights (or other host) HTML for tests:
 - Ship mock responses shaped like expected offers for UI/matching tests.
 - Require explicit local consent screen before any future live mode.
 - **Do not** implement browser automation against points.me, cookie reuse, or password storage.
-- **Blocker recorded:** No official/authorized machine-integration path documented for this repo as of 2026-08-07. Live work stops at interface + mock until human provides vendor docs / written approval.
+- **Blocker recorded:** No official/authorized machine-integration path documented for this repo as of 2026-08-07.
+
+**Re-verified 2026-08-29.** point.me still publishes no public, partner, or developer API. Its Gateway product is a private B2B integration sold to banks and loyalty programs, and the Amex/Bilt experiences are issuer-embedded rather than developer-accessible. Community tooling works by reading the browser session cookie and exchanging it for a token; that is precisely the cookie reuse and authenticated-session automation forbidden above, and holding a paid subscription does not change it. Blocker stands (ADR-016).
 
 ## 5. Amex transfer path display
 
@@ -103,7 +106,8 @@ Must **not** send:
 | Privacy acknowledgment | Required before first search | User saw collection disclosure |
 | `PROVIDERS_MOCK_ENABLED` | `true` | Mock provider |
 | `PROVIDERS_MANUAL_IMPORT_ENABLED` | `true` | Manual import |
-| `PROVIDERS_POINTSME_ENABLED` | `false` | Live points.me (blocked until ADR) |
+| `PROVIDERS_POINTSME_ENABLED` | `false` | Live points.me (blocked; ADR-009 / ADR-016) |
+| `PROVIDERS_SEATSAERO_ENABLED` | `false` | seats.aero Partner API (ADR-015; needs approval + key) |
 | `PROVIDERS_OFFICIAL_API_ENABLED` | `false` | Licensed API |
 
 ## 9. Review checklist (before enabling any live provider)
@@ -123,5 +127,6 @@ Must **not** send:
 | B-PM-001 | No documented official points.me integration path | No live Mode C | Interface + mock + flag | Human + lead |
 | B-GF-001 | Google Flights DOM is proprietary and may change | Parser breakage | Fail closed + fixtures + adapter version | Engineering |
 | B-API-001 | No licensed award API selected | No live Mode D | Adapter template + mock/manual | Human |
+| B-SA-001 | seats.aero Pro key is non-commercial and quota-limited (1,000/day, geo-restricted at vendor discretion) | Live Mode D limited to personal use; commercial needs written agreement | Local daily cap + cache + fail closed; flag default off | Human |
 
 Update this register whenever a blocker is cleared or a new one appears.

@@ -6,10 +6,23 @@ Persistent memory for the autonomous delivery loop.
 
 | Field | Value |
 |-------|-------|
-| Timestamp (UTC) | 2026-08-09T21:30:00Z |
+| Timestamp (UTC) | 2026-08-29T17:30:00Z |
 | Branch | `main` |
-| Phase | **3 — P3-T1 reduced-fields overlay complete** |
-| Current goal | Human live GF verification via `docs/MANUAL_TESTING.md`; then propose P3-T2 |
+| Phase | **3 — P3-T1 shipped and live-verified; P3-T2 partially done** |
+| Current goal | Human decision on ADR-015 (seats.aero) and round-trip strategy |
+
+## Awaiting human approval
+
+| Item | Needs |
+|------|-------|
+| **ADR-015** seats.aero Partner API (P5-T0 gate) | Approval + confirmation the account has a Pro key with API access enabled. No live call until then. |
+| **Round-trip strategy** (P3-T2 remainder) | Decision: keep skipping, outbound-only with CPP suppressed, or full round-trip. Blocked on a captured round-trip fixture. |
+
+## Live verification (2026-08-29, JFK→LAX Sep 16)
+
+- Collapsed `POSSIBLE_MATCH` chips appear only on nonstops inside the mock's 08:00 ±60 min window (7:00, 8:00); 6:00 AM and all 1-stops stay blank.
+- Chip now prints the departure it matched, so bottom-of-card placement is not read as the next row.
+- Fixed: arrival time was being read as departure when GF rendered the range without a parseable separator.
 
 ## Completed work
 
@@ -44,9 +57,16 @@ Persistent memory for the autonomous delivery loop.
 
 ## Deferred / next
 
-1. **Human:** Live verify per `docs/MANUAL_TESTING.md`
-2. **P3-T2 proposal:** harden virtualization/list section detection; optional empty-state fixtures; polish side panel a11y
-3. Do **not** auto-expand cards or broaden host permissions
+1. **Human:** approve or reject ADR-015 (seats.aero); decide round-trip strategy
+2. **P3-T2 remainder:** round-trip support once a real fixture is captured
+3. **P5-T1:** `SeatsAeroProvider` behind `PROVIDERS_SEATSAERO_ENABLED`, only after ADR-015 approval
+4. Do **not** auto-expand cards or broaden host permissions
+5. Do **not** implement point.me via session cookies — blocked by ADR-009 / ADR-016
+
+## Provider position (2026-08-29)
+
+- **seats.aero:** official Partner API exists; Pro key is non-commercial, 1,000 req/day, may be geo-restricted. Viable as Mode D pending ADR-015 approval.
+- **point.me:** no public/partner/developer API; Gateway is a private B2B embed. Blocker B-PM-001 stands. A paid subscription does not grant integration rights.
 
 ## History
 

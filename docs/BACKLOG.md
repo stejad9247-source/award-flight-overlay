@@ -59,7 +59,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | ID | Task | Acceptance criteria | Status |
 |----|------|---------------------|--------|
 | **P3-T1** | Reduced-fields overlay MVP | GF-only CS; observer; collapsed POSSIBLE_MATCH badges; expansion→MATCHED upgrade; side panel CPP+Amex static; fixture vitest+Playwright; MANUAL_TESTING; ADR-014 | `[x]` |
-| P3-T2 | Parser/list robustness | Virtualized list + Best/Departing sections; round-trip strategy | `[ ]` |
+| P3-T2 | Parser/list robustness | Virtualized list + Best/Departing sections; round-trip strategy | `[~]` cache bounded, round-trip detection off `innerText`; round-trip support pending decision + fixture |
 | P3-T3 | Local API client polish | Token header UX; offline resilience | `[ ]` (basic proxy in T1) |
 | P3-T4 | Badge + details a11y | Keyboard/contrast pass | `[ ]` (basic in T1) |
 | P3-T5 | Playwright fixture flow | Extended scenarios beyond T1 replay | `[~]` started in T1 |
@@ -81,8 +81,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 | ID | Task | Acceptance criteria |
 |----|------|---------------------|
-| P5-T0 | Compliance ADR + threat model update | Human approval recorded |
-| P5-T1 | One official/licensed adapter **or** keep mock/manual | Live calls only if P5-T0 done; else document blocker |
+| P5-T0 | Compliance ADR + threat model update | `[~]` ADR-015 (seats.aero) + ADR-016 (point.me blocked) drafted; **human approval outstanding** |
+| P5-T1 | One official/licensed adapter **or** keep mock/manual | `SeatsAeroProvider` behind flag; live calls only after ADR-015 approved |
 
 ---
 
@@ -101,7 +101,8 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 - Stealth automation, CAPTCHA solving, credential storage  
 - Chrome Web Store publish  
 - Cloud multi-tenant deploy  
-- Live points.me until B-PM-001 cleared  
+- Live points.me until B-PM-001 cleared (re-verified 2026-08-29: still no official API — ADR-016)  
+- point.me via browser session cookies — forbidden regardless of subscription  
 
 ---
 
