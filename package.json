@@ -19,8 +19,8 @@
     "api:dev": "cd services/api && uv run --python 3.12 uvicorn app.main:app --host 127.0.0.1 --port 8791 --reload"
   },
   "devDependencies": {
-    "prettier": "^3.4.2",
-    "turbo": "^2.3.3",
-    "typescript": "^5.7.2"
+    "prettier": "^3.9.6",
+    "turbo": "^2.10.11",
+    "typescript": "^5.9.3"
   }
 }
