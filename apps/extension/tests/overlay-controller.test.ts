@@ -39,15 +39,32 @@ function loadDoc(name: string): Document {
 describe('OverlayController badge rendering', () => {
   it('renders POSSIBLE_MATCH estimated badge for collapsed results', async () => {
     const doc = loadDoc('synthetic_jfk_lax_collapsed_results.html');
+    let fetchCount = 0;
     const controller = new OverlayController({
       document: doc,
       debounceMs: 0,
       maxCards: 1,
       onOpenSidePanel: () => undefined,
       fetchMatch: async ({ phase }) => {
+        fetchCount += 1;
         expect(phase).toBe('COLLAPSED_PARSED');
         return {
-          offers: [baseOffer],
+          offers: [
+            {
+              ...baseOffer,
+              segments: [
+                {
+                  origin: 'JFK',
+                  destination: 'LAX',
+                  dep_local: '2026-09-01T14:00:00',
+                  arr_local: '2026-09-01T17:00:00',
+                  marketing_carrier: 'DL',
+                  operating_carrier: 'DL',
+                  flight_number: null,
+                },
+              ],
+            },
+          ],
           comparisons: [
             {
               offer_id: 'o1',
@@ -70,6 +87,168 @@ describe('OverlayController badge rendering', () => {
     const badge = doc.querySelector(`[${BADGE_ATTR}]`);
     expect(badge).toBeTruthy();
     expect(badge?.textContent ?? '').toMatch(/est\./i);
+    expect(badge?.textContent ?? '').not.toMatch(/Aug /);
+    // Chip names the host departure it matched, so a bottom-of-card chip is unambiguous.
+    expect(badge?.textContent ?? '').toMatch(/2:00\s*PM/i);
+    expect(badge?.parentElement).toBe(doc.querySelector('[data-afo-flight-card]'));
+    expect(doc.querySelector('[data-afo-flight-card]')?.contains(badge)).toBe(true);
+    await controller.runOnce();
+    expect(fetchCount).toBe(1);
+
+    const li = doc.querySelector('[data-afo-flight-card]');
+    expect(li).toBeTruthy();
+    li?.append(' 418 kg CO2e (+28% emissions)');
+    await controller.runOnce();
+    expect(fetchCount).toBe(1);
+
+    const clone = li!.cloneNode(true) as Element;
+    clone.querySelector(`[${BADGE_ATTR}]`)?.remove();
+    li!.replaceWith(clone);
+    await controller.runOnce();
+    expect(fetchCount).toBe(1);
+    expect(clone.querySelector(`[${BADGE_ATTR}]`)).toBeTruthy();
+
+    clone.querySelector(`[${BADGE_ATTR}]`)?.remove();
+    expect(clone.querySelector(`[${BADGE_ATTR}]`)).toBeNull();
+    await controller.runOnce();
+    expect(fetchCount).toBe(1);
+    expect(clone.querySelector(`[${BADGE_ATTR}]`)).toBeTruthy();
+    controller.destroy();
+  });
+
+  it('fetches each distinct itinerary once across the default card cap', async () => {
+    const doc = loadDoc('synthetic_jfk_lax_collapsed_results.html');
+    let fetchCount = 0;
+    const controller = new OverlayController({
+      document: doc,
+      debounceMs: 0,
+      onOpenSidePanel: () => undefined,
+      fetchMatch: async () => {
+        fetchCount += 1;
+        return {
+          offers: [baseOffer],
+          comparisons: [
+            {
+              offer_id: 'o1',
+              match: {
+                verdict: 'POSSIBLE_MATCH',
+                confidence: 0.6,
+                explanation: 'route window',
+                signals: [],
+              },
+            },
+          ],
+          notes: [],
+          apiOffline: false,
+        };
+      },
+    });
+    await controller.runOnce();
+    await controller.runOnce();
+    expect(fetchCount).toBe(2);
+    controller.destroy();
+  });
+
+  it('does not badge a collapsed card outside the offer departure window', async () => {
+    const doc = loadDoc('synthetic_jfk_lax_collapsed_results.html');
+    const controller = new OverlayController({
+      document: doc,
+      debounceMs: 0,
+      maxCards: 1,
+      onOpenSidePanel: () => undefined,
+      fetchMatch: async () => ({
+        offers: [
+          {
+            ...baseOffer,
+            segments: [
+              {
+                origin: 'JFK',
+                destination: 'LAX',
+                dep_local: '2026-09-01T08:00:00',
+                arr_local: '2026-09-01T14:15:00',
+                marketing_carrier: 'AA',
+                operating_carrier: 'AA',
+                flight_number: null,
+              },
+            ],
+          },
+        ],
+        comparisons: [
+          {
+            offer_id: 'o1',
+            match: {
+              verdict: 'POSSIBLE_MATCH',
+              confidence: 0.6,
+              explanation: 'should be gated client-side',
+              signals: [],
+            },
+          },
+        ],
+        notes: [],
+        apiOffline: false,
+      }),
+    });
+    await controller.runOnce();
+    expect(doc.querySelectorAll(`[${BADGE_ATTR}]`).length).toBe(0);
+    controller.destroy();
+  });
+
+  it('does not badge a 6:00 AM nonstop against an 08:00 offer', async () => {
+    const html = `<!doctype html><html><body>
+      <input aria-label="Where from? JFK" value="JFK" />
+      <input aria-label="Where to? LAX" value="LAX" />
+      <input aria-label="Departure date" value="2026-09-16" />
+      <ul role="list" aria-label="Flights">
+        <li data-afo-flight-card>
+          <div aria-label="From 179 US dollars. Nonstop flight with JetBlue. Leaves JFK at 6:00 AM and arrives LAX at 8:59 AM. Select flight."></div>
+          <span aria-label="Departure time: 6:00 AM.">6:00 AM</span>
+          <span aria-label="Arrival time: 8:59 AM.">8:59 AM</span>
+          <div data-afo-airline aria-label="Airline JetBlue">JetBlue</div>
+          <div data-afo-stops aria-label="Nonstop flight.">Nonstop</div>
+          <div data-afo-price aria-label="179 US dollars">$179</div>
+        </li>
+      </ul>
+    </body></html>`;
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const controller = new OverlayController({
+      document: doc,
+      debounceMs: 0,
+      maxCards: 1,
+      onOpenSidePanel: () => undefined,
+      fetchMatch: async () => ({
+        offers: [
+          {
+            ...baseOffer,
+            segments: [
+              {
+                origin: 'JFK',
+                destination: 'LAX',
+                dep_local: '2026-09-16T08:00:00',
+                arr_local: '2026-09-16T14:15:00',
+                marketing_carrier: 'AA',
+                operating_carrier: 'AA',
+                flight_number: null,
+              },
+            ],
+          },
+        ],
+        comparisons: [
+          {
+            offer_id: 'o1',
+            match: {
+              verdict: 'POSSIBLE_MATCH',
+              confidence: 0.6,
+              explanation: 'API may have used arrival as dep',
+              signals: [],
+            },
+          },
+        ],
+        notes: [],
+        apiOffline: false,
+      }),
+    });
+    await controller.runOnce();
+    expect(doc.querySelectorAll(`[${BADGE_ATTR}]`).length).toBe(0);
     controller.destroy();
   });
 

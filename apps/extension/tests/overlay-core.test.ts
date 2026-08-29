@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { computeCpp } from '../src/overlay/cpp';
-import { classifyCardPhase, pickBestOffer } from '../src/overlay/card-state';
+import {
+  classifyCardPhase,
+  contentFingerprint,
+  itineraryFingerprint,
+  collapsedTimeWindowOk,
+  timesWithinCollapsedWindow,
+  cardDepartureClock,
+  offerPlausibleForHost,
+  pickBestOffer,
+} from '../src/overlay/card-state';
+import { BADGE_ATTR, isRelevantHostMutation, isSelfMutation } from '../src/overlay/badge';
 import type { ExtractedFlightCard } from '../src/parsing';
 
 function card(partial: Partial<ExtractedFlightCard> & { expanded: boolean }): ExtractedFlightCard {
@@ -92,5 +102,109 @@ describe('card phase machine', () => {
       'COLLAPSED_PARSED',
     );
     expect(pick).toEqual({ offerId: 'a', verdict: 'POSSIBLE_MATCH' });
+  });
+
+  it('fingerprints ignore injected overlay badge text', () => {
+    const li = document.createElement('li');
+    li.setAttribute('aria-expanded', 'false');
+    li.append('6:00 AM JetBlue Nonstop $169');
+    const before = contentFingerprint(li);
+    const badge = document.createElement('button');
+    badge.setAttribute(BADGE_ATTR, 'afo-card-1');
+    badge.textContent = '~55.2k pts via AAdvantage · est.';
+    li.append(badge);
+    expect(contentFingerprint(li)).toBe(before);
+  });
+
+  it('ignores mutations that only add overlay badge nodes', () => {
+    const li = document.createElement('li');
+    const badge = document.createElement('button');
+    badge.setAttribute(BADGE_ATTR, 'afo-card-1');
+    li.append(badge);
+    const mutation = {
+      target: li,
+      addedNodes: [badge],
+      removedNodes: [],
+    } as unknown as MutationRecord;
+    expect(isSelfMutation(mutation)).toBe(true);
+  });
+
+  it('does not treat overlay-only removals as self mutations', () => {
+    const li = document.createElement('li');
+    const badge = document.createElement('button');
+    badge.setAttribute(BADGE_ATTR, 'afo-card-1');
+    const mutation = {
+      type: 'childList',
+      target: li,
+      addedNodes: [],
+      removedNodes: [badge],
+    } as unknown as MutationRecord;
+    expect(isSelfMutation(mutation)).toBe(false);
+    expect(isRelevantHostMutation(mutation)).toBe(true);
+  });
+
+  it('itinerary fingerprints stay stable across host-text noise', () => {
+    const collapsed = card({
+      expanded: false,
+      departureTime: { value: '6:00 AM', layer: 'aria', raw: '6:00 AM' },
+      airline: { value: 'JetBlue', layer: 'aria', raw: 'JetBlue' },
+      price: { value: 169, layer: 'aria', raw: '$169' },
+    });
+    const a = itineraryFingerprint(collapsed, 'COLLAPSED_PARSED');
+    const b = itineraryFingerprint(
+      { ...collapsed, duration: { value: '5 hr 59 min', layer: 'aria', raw: '5 hr 59 min' } },
+      'COLLAPSED_PARSED',
+    );
+    expect(a).toBe(b);
+  });
+
+  it('treats aria-expanded as a relevant host mutation', () => {
+    const li = document.createElement('li');
+    const mutation = {
+      type: 'attributes',
+      attributeName: 'aria-expanded',
+      target: li,
+      addedNodes: [],
+      removedNodes: [],
+    } as unknown as MutationRecord;
+    expect(isRelevantHostMutation(mutation)).toBe(true);
+  });
+
+  it('treats 6:00 vs 8:00 as outside the collapsed ±60 min window', () => {
+    expect(collapsedTimeWindowOk('2026-09-16T06:00:00', '2026-09-16T08:00:00')).toBe(false);
+    expect(collapsedTimeWindowOk('2026-09-16T07:00:00', '2026-09-16T08:00:00')).toBe(true);
+    expect(timesWithinCollapsedWindow('6:00 AM', '2026-09-16T08:00:00')).toBe(false);
+    expect(timesWithinCollapsedWindow('7:00 AM', '2026-09-16T08:00:00')).toBe(true);
+    expect(timesWithinCollapsedWindow('8:00 AM', '2026-09-16T08:00:00')).toBe(true);
+    expect(timesWithinCollapsedWindow('6:00 AM', null)).toBe(false);
+    expect(
+      offerPlausibleForHost(
+        { segments: [{ dep_local: '2026-09-16T06:00:00' }] },
+        [{ segments: [{ dep_local: '2026-09-16T08:00:00' }] }],
+      ),
+    ).toBe(false);
+  });
+
+  it('uses the first clock in a visible dep–arr range, not the arrival', () => {
+    const li = document.createElement('li');
+    li.append('6:00 AM – 8:59 AM JetBlue Nonstop $179');
+    const extracted = card({
+      expanded: false,
+      departureTime: { value: '8:59 AM', layer: 'aria', raw: 'Arrival time: 8:59 AM' },
+    });
+    expect(cardDepartureClock(extracted, li)).toMatch(/6:00\s*AM/i);
+    const glued = document.createElement('li');
+    glued.append('6:00 AM8:59 AM JetBlue');
+    expect(cardDepartureClock(extracted, glued)).toMatch(/6:00\s*AM/i);
+    expect(timesWithinCollapsedWindow(cardDepartureClock(extracted, li), '2026-09-16T08:00:00')).toBe(
+      false,
+    );
+
+    const live = document.createElement('li');
+    live.innerHTML =
+      '<span aria-label="From 179 US dollars. Arrives Los Angeles at 8:59 AM. Leaves JFK at 6:00 AM."></span>' +
+      '<span aria-label="Departure time: 6:00 AM.">6:00 AM</span>' +
+      '<span aria-label="Arrival time: 8:59 AM.">8:59 AM</span>';
+    expect(cardDepartureClock(extracted, live)).toMatch(/6:00\s*AM/i);
   });
 });
