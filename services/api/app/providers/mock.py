@@ -19,6 +19,17 @@ from app.models import (
     VerificationStatus,
 )
 
+# Synthetic award programs. Real multi-program coverage needs a licensed feed or
+# user import; these exist so comparison/ranking features are exercisable offline.
+# (program_id, carrier, points_offset, taxes_offset, dep_hour_shift)
+_PROGRAMS: tuple[tuple[str, str, int, float, int], ...] = (
+    ("aa_aadvantage", "AA", 0, 0.0, 0),
+    ("united_mileageplus", "UA", 7_500, 6.4, 0),
+    ("air_canada_aeroplan", "AC", -3_000, 18.9, 0),
+    ("flying_blue", "AF", 4_250, 31.5, 0),
+    ("delta_skymiles", "DL", 12_000, 2.0, 3),
+)
+
 # Synthetic routes that force special fixture behaviors (not real inventory).
 _NO_RESULTS_DEST = {"ZZZ", "XXX"}
 _INSUFFICIENT_SEATS_DEST = {"SEA"}  # when min_award_seats >= 5
@@ -103,9 +114,6 @@ class MockAwardProvider:
         if request.departure_time_window and request.departure_time_window.earliest_local:
             dep_hour = request.departure_time_window.earliest_local.hour
 
-        segments = self._build_segments(request, stops=stops, dep_hour=dep_hour, digest=digest)
-        offer_id = f"mock-{digest[:12]}"
-
         match_signals = [
             "No host itinerary provided at search time",
             "Run POST /v1/matches with a host NormalizedItinerary to score offers",
@@ -122,53 +130,76 @@ class MockAwardProvider:
         if verification == VerificationStatus.STALE:
             ttl = 0
 
-        return [
-            AwardOffer(
-                offer_id=offer_id,
-                provider_id=self.PROVIDER_ID,
-                provider_display_name=self.DISPLAY_NAME,
-                program="aa_aadvantage",
-                points=points,
-                taxes_fees=taxes,
-                tax_currency="USD",
-                cabin=request.cabin,
-                segments=segments,
-                seats=seats,
-                booking_link=f"https://example.invalid/mock-award/{digest[:12]}",
-                observed_at=self._observed_at,
-                freshness_ttl_seconds=ttl,
-                verification_status=verification,
-                confidence=0.85 if verification != VerificationStatus.STALE else 0.4,
-                transfer_compatibility={
-                    "from": "amex_mr",
-                    "to_program": "aa_aadvantage",
-                    "ratio": "1:1",
-                    "bonus_label": None,
-                    "warning": (
-                        "Transfers are generally irreversible; re-check availability "
-                        "immediately before transferring points."
-                    ),
-                },
-                source_metadata={
-                    "digest": digest[:16],
-                    "trip_type": request.trip_type.value,
-                    "synthetic": True,
-                    "valid_until": (self._observed_at + timedelta(seconds=max(ttl, 0))).isoformat(),
-                    "verification_note": (
-                        "Mock statuses are synthetic fixtures; ESTIMATED is the default. "
-                        "CONFIRMED from mock does not imply real inventory confirmation."
-                    ),
-                },
-                provenance=DataProvenance(
+        offers: list[AwardOffer] = []
+        for idx, (program, carrier, pts_offset, tax_offset, hour_shift) in enumerate(_PROGRAMS):
+            if request.preferred_programs and program not in request.preferred_programs:
+                continue
+
+            # Spread deterministically per program so ranking has something to rank.
+            spread = int(digest[10 + idx : 12 + idx] or "0", 16) % 9_000
+            program_points = max(points + pts_offset + spread - 4_500, 1_000)
+            program_taxes = round(taxes + tax_offset, 2)
+            program_seats = max(1, seats - (idx % 2))
+            program_hour = (dep_hour + hour_shift) % 24
+
+            offers.append(
+                AwardOffer(
+                    offer_id=f"mock-{digest[:12]}-{program}",
                     provider_id=self.PROVIDER_ID,
                     provider_display_name=self.DISPLAY_NAME,
+                    program=program,
+                    points=program_points,
+                    taxes_fees=program_taxes,
+                    tax_currency="USD",
+                    cabin=request.cabin,
+                    segments=self._build_segments(
+                        request,
+                        stops=stops,
+                        dep_hour=program_hour,
+                        digest=digest,
+                        carrier=carrier,
+                    ),
+                    seats=program_seats,
+                    booking_link=f"https://example.invalid/mock-award/{digest[:12]}/{program}",
                     observed_at=self._observed_at,
-                    ingest_method="mock",
-                    raw_ref=f"mock:{digest[:16]}",
-                ),
-                match=match,
+                    freshness_ttl_seconds=ttl,
+                    verification_status=verification,
+                    confidence=0.85 if verification != VerificationStatus.STALE else 0.4,
+                    transfer_compatibility={
+                        "from": "amex_mr",
+                        "to_program": program,
+                        "ratio": "1:1",
+                        "bonus_label": None,
+                        "warning": (
+                            "Transfers are generally irreversible; re-check availability "
+                            "immediately before transferring points."
+                        ),
+                    },
+                    source_metadata={
+                        "digest": digest[:16],
+                        "trip_type": request.trip_type.value,
+                        "synthetic": True,
+                        "valid_until": (
+                            self._observed_at + timedelta(seconds=max(ttl, 0))
+                        ).isoformat(),
+                        "verification_note": (
+                            "Mock statuses are synthetic fixtures; ESTIMATED is the default. "
+                            "CONFIRMED from mock does not imply real inventory confirmation."
+                        ),
+                    },
+                    provenance=DataProvenance(
+                        provider_id=self.PROVIDER_ID,
+                        provider_display_name=self.DISPLAY_NAME,
+                        observed_at=self._observed_at,
+                        ingest_method="mock",
+                        raw_ref=f"mock:{digest[:16]}:{program}",
+                    ),
+                    match=match,
+                )
             )
-        ]
+
+        offers.sort(key=lambda o: o.points)
+        return offers
 
     def _build_segments(
         self,
@@ -177,9 +208,10 @@ class MockAwardProvider:
         stops: int,
         dep_hour: int,
         digest: str,
+        carrier: str = "AA",
     ) -> list[Segment]:
         day = request.departure_date
-        flight_num = f"AA{(int(digest[10:12], 16) % 900) + 100}"
+        flight_num = f"{carrier}{(int(digest[10:12], 16) % 900) + 100}"
 
         if stops == 0:
             dep_local = datetime.combine(day, time(dep_hour, 0))
@@ -192,8 +224,8 @@ class MockAwardProvider:
                     arr_local=arr_local,
                     dep_utc=self._local_to_utc(dep_local, request.origin),
                     arr_utc=self._local_to_utc(arr_local, request.destination),
-                    marketing_carrier="AA",
-                    operating_carrier="AA",
+                    marketing_carrier=carrier,
+                    operating_carrier=carrier,
                     flight_number=flight_num,
                 )
             ]
@@ -211,8 +243,8 @@ class MockAwardProvider:
                 arr_local=arr1,
                 dep_utc=self._local_to_utc(dep1, request.origin),
                 arr_utc=self._local_to_utc(arr1, "CLT"),
-                marketing_carrier="AA",
-                operating_carrier="AA",
+                marketing_carrier=carrier,
+                operating_carrier=carrier,
                 flight_number=flight_num,
             ),
             Segment(
@@ -222,9 +254,9 @@ class MockAwardProvider:
                 arr_local=arr2,
                 dep_utc=self._local_to_utc(dep2, "CLT"),
                 arr_utc=self._local_to_utc(arr2, request.destination),
-                marketing_carrier="AA",
-                operating_carrier="AA",
-                flight_number=f"AA{(int(digest[12:14], 16) % 900) + 100}",
+                marketing_carrier=carrier,
+                operating_carrier=carrier,
+                flight_number=f"{carrier}{(int(digest[12:14], 16) % 900) + 100}",
             ),
         ]
 
