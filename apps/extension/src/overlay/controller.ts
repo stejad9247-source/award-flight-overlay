@@ -76,6 +76,13 @@ interface CachedMatch {
   notes: string[];
 }
 
+/**
+ * Cap on remembered itineraries. A virtualized GF list recycles rows as the user
+ * scrolls and each distinct itinerary adds an entry, so an unbounded map grows
+ * for as long as the tab lives.
+ */
+const MATCH_CACHE_MAX = 200;
+
 let idSeq = 0;
 function nextId(): string {
   idSeq += 1;
@@ -150,6 +157,30 @@ export class OverlayController {
   /** Test/harness: run one parse+badge pass immediately. */
   async runOnce(): Promise<ParseGoogleFlightsResult> {
     return this.process();
+  }
+
+  /** Number of remembered itineraries. Exposed so tests can assert the cap holds. */
+  get cachedMatchCount(): number {
+    return this.matchCache.size;
+  }
+
+  /** Re-insert on read so scrolled-away rows are evicted before on-screen ones. */
+  private readCachedMatch(key: string): CachedMatch | undefined {
+    const hit = this.matchCache.get(key);
+    if (!hit) return undefined;
+    this.matchCache.delete(key);
+    this.matchCache.set(key, hit);
+    return hit;
+  }
+
+  private writeCachedMatch(key: string, value: CachedMatch): void {
+    this.matchCache.delete(key);
+    this.matchCache.set(key, value);
+    while (this.matchCache.size > MATCH_CACHE_MAX) {
+      const oldest = this.matchCache.keys().next();
+      if (oldest.done) break;
+      this.matchCache.delete(oldest.value);
+    }
   }
 
   private schedule(): void {
@@ -235,13 +266,13 @@ export class OverlayController {
     const prev = this.tracked.get(el);
     if (prev && prev.fingerprint === fp && prev.phase === phase) {
       if (!el.querySelector(`[${BADGE_ATTR}]`)) {
-        const keep = this.matchCache.get(fp);
+        const keep = this.readCachedMatch(fp);
         if (keep) this.applyCachedMatch(el, extracted, keep);
       }
       return;
     }
 
-    const cached = this.matchCache.get(fp);
+    const cached = this.readCachedMatch(fp);
     if (cached && !cached.apiOffline) {
       this.applyCachedMatch(el, extracted, cached);
       return;
@@ -288,7 +319,7 @@ export class OverlayController {
         comparisons: [],
         notes: ['skipped: outside stop/time window of cached offers'],
       };
-      this.matchCache.set(fp, skipped);
+      this.writeCachedMatch(fp, skipped);
       this.applyCachedMatch(el, extracted, skipped);
       return;
     }
@@ -331,7 +362,7 @@ export class OverlayController {
       notes,
     };
     if (!apiOffline) {
-      this.matchCache.set(fp, cachedMatch);
+      this.writeCachedMatch(fp, cachedMatch);
       if (offers.some((o) => (o.segments?.length ?? 0) > 0)) {
         this.offersCache = offers;
       }

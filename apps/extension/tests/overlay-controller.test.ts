@@ -149,6 +149,101 @@ describe('OverlayController badge rendering', () => {
     controller.destroy();
   });
 
+  it('bounds remembered itineraries as a virtualized list scrolls', async () => {
+    const clock = (i: number) => {
+      const h24 = Math.floor(i / 60) % 24;
+      const min = i % 60;
+      const h = h24 % 12 === 0 ? 12 : h24 % 12;
+      return `${h}:${String(min).padStart(2, '0')} ${h24 < 12 ? 'AM' : 'PM'}`;
+    };
+    const cards = Array.from({ length: 260 }, (_, i) => {
+      const t = clock(i * 5);
+      return `<li data-afo-flight-card aria-expanded="false">
+        <div aria-label="Departure time: ${t}.">${t}</div>
+        <div data-afo-arr-time aria-label="Arrival time: ${t}.">${t}</div>
+        <div data-afo-airline aria-label="Airline Delta">Delta</div>
+        <div data-afo-stops aria-label="Nonstop flight.">Nonstop</div>
+        <div data-afo-price aria-label="${100 + i} US dollars">$${100 + i}</div>
+      </li>`;
+    }).join('');
+    const doc = new DOMParser().parseFromString(
+      `<!doctype html><html><body>
+        <section data-afo-search role="search">
+          <input data-afo-origin aria-label="Where from?" value="JFK" />
+          <input data-afo-destination aria-label="Where to?" value="LAX" />
+          <input data-afo-depart-date aria-label="Departure date" value="2026-09-16" />
+        </section>
+        <section data-afo-results><ul role="list">${cards}</ul></section>
+      </body></html>`,
+      'text/html',
+    );
+
+    let fetchCount = 0;
+    const controller = new OverlayController({
+      document: doc,
+      debounceMs: 0,
+      maxCards: 400,
+      onOpenSidePanel: () => undefined,
+      fetchMatch: async () => {
+        fetchCount += 1;
+        // Untimed offer so every card reaches the matcher rather than the window skip.
+        return {
+          offers: [baseOffer],
+          comparisons: [
+            {
+              offer_id: 'o1',
+              match: { verdict: 'NO_MATCH', confidence: 0, explanation: 'n/a', signals: [] },
+            },
+          ],
+          notes: [],
+          apiOffline: false,
+        };
+      },
+    });
+
+    await controller.runOnce();
+    expect(fetchCount).toBeGreaterThan(200);
+    expect(controller.cachedMatchCount).toBeLessThanOrEqual(200);
+    controller.destroy();
+  });
+
+  it('stays idle on round-trip results', async () => {
+    const doc = new DOMParser().parseFromString(
+      `<!doctype html><html><body>
+        <section data-afo-search role="search">
+          <input data-afo-origin aria-label="Where from?" value="JFK" />
+          <input data-afo-destination aria-label="Where to?" value="LAX" />
+          <input data-afo-depart-date aria-label="Departure date" value="2026-09-16" />
+          <input aria-label="Return" value="2026-09-20" />
+        </section>
+        <section data-afo-results><ul role="list">
+          <li data-afo-flight-card aria-expanded="false">
+            <div aria-label="Departure time: 8:00 AM.">8:00 AM</div>
+            <div data-afo-arr-time aria-label="Arrival time: 11:00 AM.">11:00 AM</div>
+            <div data-afo-airline aria-label="Airline Delta">Delta</div>
+            <div data-afo-stops aria-label="Nonstop flight.">Nonstop</div>
+            <div data-afo-price aria-label="179 US dollars">$179</div>
+          </li>
+        </ul></section>
+      </body></html>`,
+      'text/html',
+    );
+    const logged: string[] = [];
+    const controller = new OverlayController({
+      document: doc,
+      debounceMs: 0,
+      onOpenSidePanel: () => undefined,
+      log: (event) => logged.push(event),
+      fetchMatch: async () => {
+        throw new Error('round-trip must not reach the API');
+      },
+    });
+    await controller.runOnce();
+    expect(logged).toContain('round_trip_skipped');
+    expect(doc.querySelectorAll(`[${BADGE_ATTR}]`).length).toBe(0);
+    controller.destroy();
+  });
+
   it('does not badge a collapsed card outside the offer departure window', async () => {
     const doc = loadDoc('synthetic_jfk_lax_collapsed_results.html');
     const controller = new OverlayController({

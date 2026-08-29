@@ -8,6 +8,7 @@ import {
   timesWithinCollapsedWindow,
   cardDepartureClock,
   offerPlausibleForHost,
+  isRoundTripPage,
   pickBestOffer,
 } from '../src/overlay/card-state';
 import { BADGE_ATTR, isRelevantHostMutation, isSelfMutation } from '../src/overlay/badge';
@@ -206,5 +207,43 @@ describe('card phase machine', () => {
       '<span aria-label="Departure time: 6:00 AM.">6:00 AM</span>' +
       '<span aria-label="Arrival time: 8:59 AM.">8:59 AM</span>';
     expect(cardDepartureClock(extracted, live)).toMatch(/6:00\s*AM/i);
+  });
+});
+
+describe('round-trip detection', () => {
+  function docFrom(body: string): Document {
+    return new DOMParser().parseFromString(`<!doctype html><html><body>${body}</body></html>`, 'text/html');
+  }
+
+  it('treats a one-way page as one-way even when the type control lists both options', () => {
+    const doc = docFrom(
+      '<div aria-label="Change ticket type. One way">One way</div>' +
+        '<input aria-label="Departure" value="2026-09-16" />',
+    );
+    expect(isRoundTripPage(doc)).toBe(false);
+  });
+
+  it('detects round trip from a filled return date', () => {
+    const doc = docFrom(
+      '<input aria-label="Departure" value="2026-09-16" />' +
+        '<input aria-label="Return" value="2026-09-20" />',
+    );
+    expect(isRoundTripPage(doc)).toBe(true);
+  });
+
+  it('ignores an empty return input left in the DOM by the one-way form', () => {
+    const doc = docFrom('<input aria-label="Return" value="" />');
+    expect(isRoundTripPage(doc)).toBe(false);
+  });
+
+  it('detects round trip from the selected trip-type control', () => {
+    const doc = docFrom('<div aria-label="Change ticket type. Round trip">Round trip</div>');
+    expect(isRoundTripPage(doc)).toBe(true);
+  });
+
+  it('does not read page body text', () => {
+    // A results page that merely mentions the words must not disable the overlay.
+    const doc = docFrom('<p>Round trip fares and Return policies explained</p>');
+    expect(isRoundTripPage(doc)).toBe(false);
   });
 });

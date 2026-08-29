@@ -61,6 +61,20 @@ export const GF_SELECTORS = {
       fragility: 'medium',
       notes: 'ISO date embedded in Track prices aria-label',
     } satisfies LayeredSelector,
+    returnDateInput: {
+      aria: 'input[aria-label*="Return" i]',
+      structural: '[data-afo-search] [data-afo-return-date]',
+      className: undefined,
+      fragility: 'medium',
+      notes: 'Present with a value only on round-trip searches',
+    } satisfies LayeredSelector,
+    tripType: {
+      aria: '[aria-label*="Change ticket type" i], [aria-label*="trip type" i]',
+      structural: '[data-afo-search] [data-afo-trip-type]',
+      className: undefined,
+      fragility: 'medium',
+      notes: 'Selected trip type is the control value/text, not free page text',
+    } satisfies LayeredSelector,
   },
   results: {
     list: {

@@ -5,6 +5,7 @@
  */
 
 import type { ExtractedFlightCard, ParseGoogleFlightsResult } from '../parsing';
+import { GF_SELECTORS } from '../parsing/google-flights-selectors';
 import { API_OFFLINE_ID, BADGE_ATTR } from './badge';
 import type { CardParsePhase } from './messages';
 
@@ -211,14 +212,37 @@ export function offerPlausibleForHost(
   });
 }
 
+/**
+ * Round-trip detection from search controls only.
+ *
+ * Reading `body.innerText` forces a full layout pass, and this runs on every
+ * debounced observer cycle over a very large GF document.
+ */
 export function isRoundTripPage(doc: Document): boolean {
-  const body = doc.body?.innerText ?? '';
-  if (/Round trip/i.test(body) && /Return/i.test(body)) {
-    // Presence of return date control with a value often indicates round-trip results
-    const returnInput = doc.querySelector('input[aria-label*="Return" i]');
-    const val = (returnInput as HTMLInputElement | null)?.value;
-    if (val && val.trim()) return true;
+  for (const sel of [
+    GF_SELECTORS.searchContext.returnDateInput.aria,
+    GF_SELECTORS.searchContext.returnDateInput.structural,
+  ]) {
+    if (!sel) continue;
+    for (const el of doc.querySelectorAll(sel)) {
+      const val = (el as HTMLInputElement).value ?? '';
+      if (val.trim()) return true;
+    }
   }
+
+  for (const sel of [
+    GF_SELECTORS.searchContext.tripType.aria,
+    GF_SELECTORS.searchContext.tripType.structural,
+  ]) {
+    if (!sel) continue;
+    for (const el of doc.querySelectorAll(sel)) {
+      const selected = `${el.getAttribute('aria-label') ?? ''} ${
+        (el as HTMLInputElement).value ?? ''
+      } ${el.textContent ?? ''}`;
+      if (/round\s*trip/i.test(selected)) return true;
+    }
+  }
+
   return false;
 }
 
