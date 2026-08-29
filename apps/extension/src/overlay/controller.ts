@@ -10,11 +10,22 @@ import {
   type ExtractedFlightCard,
   type ParseGoogleFlightsResult,
 } from '../parsing';
-import { renderBadge, removeBadge, setApiOfflineIndicator } from './badge';
+import {
+  BADGE_ATTR,
+  isRelevantHostMutation,
+  renderBadge,
+  removeBadge,
+  setApiOfflineIndicator,
+} from './badge';
 import {
   classifyCardPhase,
-  contentFingerprint,
+  itineraryFingerprint,
   isRoundTripPage,
+  offerPlausibleForHost,
+  timesWithinCollapsedWindow,
+  cardDepartureClock,
+  applyHostDepartureClock,
+  firstOfferDeparture,
   pickBestOffer,
 } from './card-state';
 import type { CardParsePhase, OverlayMatchBundle } from './messages';
@@ -41,7 +52,7 @@ export interface OverlayControllerOptions {
   onOpenSidePanel: (bundle: OverlayMatchBundle) => void;
   log?: LogFn;
   debounceMs?: number;
-  /** Cap cards processed per pass (tests / perf). */
+  /** Cap cards processed per pass. Default 12 so long GF lists do not stampede the API. */
   maxCards?: number;
 }
 
@@ -52,10 +63,31 @@ interface TrackedCard {
   cardId: string;
 }
 
+interface CachedMatch {
+  cardId: string;
+  phase: CardParsePhase;
+  key: string;
+  apiOffline: boolean;
+  hostItinerary: NormalizedItinerary;
+  cashPrice: number | null;
+  cashCurrency: string | null;
+  offers: AwardOffer[];
+  comparisons: OverlayMatchBundle['comparisons'];
+  notes: string[];
+}
+
 let idSeq = 0;
 function nextId(): string {
   idSeq += 1;
   return `afo-card-${idSeq}`;
+}
+
+function isLikelyVisible(el: Element): boolean {
+  const win = el.ownerDocument.defaultView;
+  if (!win) return true;
+  const r = el.getBoundingClientRect();
+  if (r.width === 0 && r.height === 0) return false;
+  return r.bottom > 0 && r.top < win.innerHeight && r.right > 0 && r.left < win.innerWidth;
 }
 
 export class OverlayController {
@@ -64,13 +96,18 @@ export class OverlayController {
   private readonly onOpenSidePanel: (bundle: OverlayMatchBundle) => void;
   private readonly log: LogFn;
   private readonly debounceMs: number;
-  private readonly maxCards: number | null;
+  private readonly maxCards: number;
   private observer: MutationObserver | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private onScroll: (() => void) | null = null;
   private tracked = new WeakMap<Element, TrackedCard>();
   private cardIds = new WeakMap<Element, string>();
+  private matchCache = new Map<string, CachedMatch>();
+  private offersCache: AwardOffer[] | null = null;
   private destroyed = false;
   private roundTripSkipped = false;
+  private inFlight = false;
+  private pendingReschedule = false;
 
   constructor(opts: OverlayControllerOptions) {
     this.doc = opts.document;
@@ -78,26 +115,35 @@ export class OverlayController {
     this.onOpenSidePanel = opts.onOpenSidePanel;
     this.log = opts.log ?? (() => undefined);
     this.debounceMs = opts.debounceMs ?? 250;
-    this.maxCards = opts.maxCards ?? null;
+    this.maxCards = opts.maxCards ?? 12;
   }
 
   start(): void {
     this.schedule();
-    this.observer = new MutationObserver(() => this.schedule());
+    this.observer = new MutationObserver((mutations) => {
+      if (!mutations.some(isRelevantHostMutation)) return;
+      this.schedule();
+    });
     this.observer.observe(this.doc.documentElement, {
       childList: true,
       subtree: true,
-      characterData: true,
       attributes: true,
-      attributeFilter: ['aria-expanded', 'aria-label', 'class'],
+      attributeFilter: ['aria-expanded'],
     });
+    this.onScroll = () => this.schedule();
+    this.doc.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
   }
 
   destroy(): void {
     this.destroyed = true;
+    this.pendingReschedule = false;
     if (this.timer) clearTimeout(this.timer);
     this.observer?.disconnect();
     this.observer = null;
+    if (this.onScroll) {
+      this.doc.removeEventListener('scroll', this.onScroll, true);
+      this.onScroll = null;
+    }
     setApiOfflineIndicator(false);
   }
 
@@ -108,10 +154,32 @@ export class OverlayController {
 
   private schedule(): void {
     if (this.destroyed) return;
+    if (this.inFlight) {
+      this.pendingReschedule = true;
+      return;
+    }
     if (this.timer) clearTimeout(this.timer);
     this.timer = setTimeout(() => {
-      void this.process();
+      void this.runProcess();
     }, this.debounceMs);
+  }
+
+  private async runProcess(): Promise<ParseGoogleFlightsResult | void> {
+    if (this.destroyed) return;
+    if (this.inFlight) {
+      this.pendingReschedule = true;
+      return;
+    }
+    this.inFlight = true;
+    try {
+      return await this.process();
+    } finally {
+      this.inFlight = false;
+      if (this.pendingReschedule && !this.destroyed) {
+        this.pendingReschedule = false;
+        this.schedule();
+      }
+    }
   }
 
   private async process(): Promise<ParseGoogleFlightsResult> {
@@ -136,12 +204,16 @@ export class OverlayController {
     const destination = String(parsed.search.destination.value ?? '');
     const departureDate = String(parsed.search.departureDate.value ?? '');
 
-    const n = Math.min(
-      parsed.cardElements.length,
-      parsed.itineraries.length,
-      this.maxCards ?? Number.POSITIVE_INFINITY,
+    const nCards = Math.min(parsed.cardElements.length, parsed.itineraries.length);
+    const visibleIdx: number[] = [];
+    for (let i = 0; i < nCards; i++) {
+      if (isLikelyVisible(parsed.cardElements[i])) visibleIdx.push(i);
+    }
+    const idxs = (visibleIdx.length ? visibleIdx : [...Array(nCards).keys()]).slice(
+      0,
+      this.maxCards,
     );
-    for (let i = 0; i < n; i++) {
+    for (const i of idxs) {
       const el = parsed.cardElements[i];
       const extracted = parsed.itineraries[i];
       await this.syncCard(el, extracted, parsed, origin, destination, departureDate);
@@ -158,18 +230,28 @@ export class OverlayController {
     destination: string,
     departureDate: string,
   ): Promise<void> {
-    const fp = contentFingerprint(el);
-    const prev = this.tracked.get(el);
-    let cardId = this.cardIds.get(el);
-    if (!cardId) {
-      cardId = nextId();
-      this.cardIds.set(el, cardId);
-    }
-
     const phase = classifyCardPhase(extracted);
+    const fp = itineraryFingerprint(extracted, phase, el);
+    const prev = this.tracked.get(el);
     if (prev && prev.fingerprint === fp && prev.phase === phase) {
+      if (!el.querySelector(`[${BADGE_ATTR}]`)) {
+        const keep = this.matchCache.get(fp);
+        if (keep) this.applyCachedMatch(el, extracted, keep);
+      }
       return;
     }
+
+    const cached = this.matchCache.get(fp);
+    if (cached && !cached.apiOffline) {
+      this.applyCachedMatch(el, extracted, cached);
+      return;
+    }
+
+    let cardId = this.cardIds.get(el) ?? cached?.cardId;
+    if (!cardId) {
+      cardId = nextId();
+    }
+    this.cardIds.set(el, cardId);
 
     const hostRaw = toHostItineraryPayload(
       {
@@ -191,6 +273,25 @@ export class OverlayController {
     }
 
     const hostItinerary = hostRaw as unknown as NormalizedItinerary;
+    applyHostDepartureClock(hostItinerary, cardDepartureClock(extracted, el));
+
+    if (this.offersCache && !offerPlausibleForHost(hostItinerary, this.offersCache)) {
+      const skipped: CachedMatch = {
+        cardId,
+        phase,
+        key: fp,
+        apiOffline: false,
+        hostItinerary,
+        cashPrice: extracted.price.value,
+        cashCurrency: extracted.currency.value,
+        offers: this.offersCache,
+        comparisons: [],
+        notes: ['skipped: outside stop/time window of cached offers'],
+      };
+      this.matchCache.set(fp, skipped);
+      this.applyCachedMatch(el, extracted, skipped);
+      return;
+    }
 
     let apiOffline = false;
     let offers: AwardOffer[] = [];
@@ -217,50 +318,84 @@ export class OverlayController {
       apiOffline = true;
     }
 
-    setApiOfflineIndicator(apiOffline);
-    if (apiOffline) {
-      removeBadge(el);
-      this.tracked.set(el, { el, fingerprint: fp, phase, cardId });
-      return;
-    }
-
-    const bestPick = pickBestOffer(comparisons, offers, phase);
-    if (!bestPick) {
-      removeBadge(el);
-      this.tracked.set(el, { el, fingerprint: fp, phase, cardId });
-      return;
-    }
-
-    const offer = offers.find((o) => o.offer_id === bestPick.offerId);
-    const match = comparisons.find((c) => c.offer_id === bestPick.offerId)?.match;
-    if (!offer || !match) {
-      removeBadge(el);
-      return;
-    }
-
-    const bundle: OverlayMatchBundle = {
+    const cachedMatch: CachedMatch = {
       cardId,
       phase,
+      key: fp,
+      apiOffline,
       hostItinerary,
       cashPrice: extracted.price.value,
       cashCurrency: extracted.currency.value,
       offers,
       comparisons,
+      notes,
+    };
+    if (!apiOffline) {
+      this.matchCache.set(fp, cachedMatch);
+      if (offers.some((o) => (o.segments?.length ?? 0) > 0)) {
+        this.offersCache = offers;
+      }
+    }
+    this.applyCachedMatch(el, extracted, cachedMatch);
+  }
+
+  private applyCachedMatch(el: Element, extracted: ExtractedFlightCard, cached: CachedMatch): void {
+    this.cardIds.set(el, cached.cardId);
+    this.tracked.set(el, {
+      el,
+      fingerprint: cached.key,
+      phase: cached.phase,
+      cardId: cached.cardId,
+    });
+
+    setApiOfflineIndicator(cached.apiOffline);
+    if (cached.apiOffline) {
+      removeBadge(el);
+      return;
+    }
+
+    const bestPick = pickBestOffer(cached.comparisons, cached.offers, cached.phase);
+    if (!bestPick) {
+      removeBadge(el);
+      return;
+    }
+
+    const offer = cached.offers.find((o) => o.offer_id === bestPick.offerId);
+    const match = cached.comparisons.find((c) => c.offer_id === bestPick.offerId)?.match;
+    if (!offer || !match) {
+      removeBadge(el);
+      return;
+    }
+
+    const cardClock = cardDepartureClock(extracted, el);
+    const offerDep = firstOfferDeparture([offer, ...cached.offers]);
+    if (bestPick.verdict === 'POSSIBLE_MATCH' && !timesWithinCollapsedWindow(cardClock, offerDep)) {
+      removeBadge(el);
+      return;
+    }
+
+    const bundle: OverlayMatchBundle = {
+      cardId: cached.cardId,
+      phase: cached.phase,
+      hostItinerary: cached.hostItinerary,
+      cashPrice: extracted.price.value,
+      cashCurrency: extracted.currency.value,
+      offers: cached.offers,
+      comparisons: cached.comparisons,
       best: { offer, match },
       displayVerdict: bestPick.verdict,
       apiOffline: false,
-      notes,
+      notes: cached.notes,
     };
 
     renderBadge(el, {
-      cardId,
-      phase,
+      cardId: cached.cardId,
+      phase: cached.phase,
       verdict: bestPick.verdict,
       offer,
       match,
+      hostClock: cardClock,
       onOpen: () => this.onOpenSidePanel(bundle),
     });
-
-    this.tracked.set(el, { el, fingerprint: fp, phase, cardId });
   }
 }

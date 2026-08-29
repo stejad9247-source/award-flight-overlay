@@ -49,7 +49,19 @@ function queryAllLayer(
 }
 
 function textOf(el: Element | null): string {
-  return (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  if (!el) return '';
+  const parts: string[] = [];
+  const walk = (n: Node) => {
+    if (n.nodeType === Node.ELEMENT_NODE) {
+      const e = n as Element;
+      if (e.hasAttribute(GF_DOM.overlayBadgeAttr) || e.id === GF_DOM.overlayOfflineId) return;
+      for (const child of e.childNodes) walk(child);
+      return;
+    }
+    if (n.nodeType === Node.TEXT_NODE) parts.push(n.textContent ?? '');
+  };
+  walk(el);
+  return parts.join('').replace(/\s+/g, ' ').trim();
 }
 
 function ariaOf(el: Element | null): string {
@@ -384,9 +396,9 @@ function extractCard(
 
   let dep = fieldFrom(card, GF_SELECTORS.card.departureTime, (el) => ariaOf(el) || textOf(el));
   let arr = fieldFrom(card, GF_SELECTORS.card.arrivalTime, (el) => ariaOf(el) || textOf(el));
-  // Prefer dedicated time labels; fall back to summary clocks
+  // Prefer dedicated time labels; fall back to "Leaves … at" (never first clock in the From-blob)
   if (!dep.value && summaryText) {
-    const leaves = summaryText.match(/Leaves .+? at (\d{1,2}:\d{2}\s*[AP]M)/i);
+    const leaves = summaryText.match(/Leaves .+? at (\d{1,2}:\d{2}\s*[AP]\.?M\.?)/i);
     if (leaves) dep = { value: `Departure time: ${leaves[1]}.`, layer: 'aria', raw: summaryText };
   }
   if (!arr.value && summaryText) {

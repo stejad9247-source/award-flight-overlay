@@ -27,6 +27,8 @@ export interface LayeredSelector {
 /** Generic DOM hooks used by the parser (keep literals out of parse-*.ts). */
 export const GF_DOM = {
   anyAriaLabel: '[aria-label]',
+  overlayBadgeAttr: 'data-afo-badge',
+  overlayOfflineId: 'afo-api-offline',
 } as const;
 
 export const GF_SELECTORS = {
@@ -97,11 +99,11 @@ export const GF_SELECTORS = {
       notes: 'Primary real-GF collapsed summary blob (price/airline/times/stops/duration)',
     } satisfies LayeredSelector,
     departureTime: {
-      aria: '[aria-label^="Departure time" i], [aria-label*="Leaves at" i]',
+      aria: '[aria-label^="Departure time" i]',
       structural: '[data-afo-dep-time]',
       className: '.afoFragDep',
       fragility: 'medium',
-      notes: 'Real GF: exact prefix "Departure time: …" (avoid summary "Leaves …")',
+      notes: 'Prefix-only — summary "Leaves … at" is parsed from the From-blob, not this selector',
     } satisfies LayeredSelector,
     arrivalTime: {
       aria: '[aria-label^="Arrival time" i]',

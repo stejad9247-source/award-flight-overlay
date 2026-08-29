@@ -10,6 +10,42 @@ export const BADGE_ATTR = 'data-afo-badge';
 export const BADGE_ROOT_CLASS = 'afo-badge-root';
 export const API_OFFLINE_ID = 'afo-api-offline';
 
+export function isAfoOverlayNode(node: Node | null): boolean {
+  if (!node) return false;
+  const el = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
+  if (!el) return false;
+  if (el.id === API_OFFLINE_ID || el.hasAttribute(BADGE_ATTR)) return true;
+  return Boolean(el.closest?.(`#${API_OFFLINE_ID}, [${BADGE_ATTR}]`));
+}
+
+/** True when a mutation is only our badge / offline chip (ignore for re-parse). */
+export function isSelfMutation(m: MutationRecord): boolean {
+  const added = [...m.addedNodes];
+  const removed = [...m.removedNodes];
+  // Host/other extensions deleting our chip must not be ignored — we re-attach.
+  if (removed.some((n) => isAfoOverlayNode(n)) && !added.some((n) => isAfoOverlayNode(n))) {
+    return false;
+  }
+  if (isAfoOverlayNode(m.target)) return true;
+  const extras = [...added, ...removed];
+  if (extras.length === 0) return false;
+  return extras.every((n) => isAfoOverlayNode(n));
+}
+
+/** Host changes that can affect parse/match. Ignore class/aria-label/characterData chatter. */
+export function isRelevantHostMutation(m: MutationRecord): boolean {
+  if (isSelfMutation(m)) return false;
+  if (m.type === 'attributes') return m.attributeName === 'aria-expanded';
+  if (m.type !== 'childList') return false;
+  return [...m.addedNodes, ...m.removedNodes].some((n) => {
+    if (n.nodeType !== Node.ELEMENT_NODE) return false;
+    const el = n as Element;
+    if (el.tagName === 'LI' || el.getAttribute('role') === 'listitem') return true;
+    if (isAfoOverlayNode(el)) return true;
+    return Boolean(el.querySelector?.('[aria-label^="From "]'));
+  });
+}
+
 function formatPoints(points: number): string {
   if (points >= 1000) {
     const k = points / 1000;
@@ -41,6 +77,7 @@ export function renderBadge(
     verdict: 'MATCHED' | 'POSSIBLE_MATCH';
     offer: AwardOffer;
     match: MatchResult;
+    hostClock?: string | null;
     onOpen: () => void;
   },
 ): HTMLElement {
@@ -49,12 +86,13 @@ export function renderBadge(
   const el = doc.createElement('button');
   el.type = 'button';
   el.setAttribute(BADGE_ATTR, opts.cardId);
+  if (opts.hostClock) el.setAttribute('data-afo-dep', opts.hostClock);
   el.className = BADGE_ROOT_CLASS;
   el.style.cssText = [
     'display:inline-flex',
     'align-items:center',
     'gap:6px',
-    'margin:6px 0 0',
+    'margin:4px 0 0',
     'padding:4px 8px',
     'border-radius:4px',
     'border:1px solid #c5c5c5',
@@ -63,7 +101,12 @@ export function renderBadge(
     'font:12px/1.3 Segoe UI, system-ui, sans-serif',
     'cursor:pointer',
     'max-width:100%',
+    'box-sizing:border-box',
     'text-align:left',
+    'position:relative',
+    'z-index:2',
+    // Own line inside the card; never a new column in the host row flex.
+    'flex:1 0 100%',
   ].join(';');
 
   const pts = formatPoints(opts.offer.points);
@@ -77,15 +120,20 @@ export function renderBadge(
       })
     : '';
 
+  // Name the host departure the chip was matched against; a chip sitting at the
+  // bottom of a card is otherwise easy to read as belonging to the next row.
+  const forFlight = opts.hostClock ? `${opts.hostClock} · ` : '';
+
   if (opts.verdict === 'MATCHED' && opts.phase === 'EXPANDED_PARSED') {
-    el.textContent = `${pts} pts via ${prog} · ${observed}`;
-    el.title = `MATCHED (estimated inventory) — ${opts.match.explanation}`;
+    el.textContent = `${forFlight}${pts} pts via ${prog}`;
+    el.title = `MATCHED (estimated inventory)${observed ? ` · offer observed ${observed}` : ''} — ${opts.match.explanation}`;
     el.style.borderColor = '#2f6f4e';
     el.style.background = '#eef6f1';
   } else {
-    // Collapsed / POSSIBLE_MATCH posture — never MATCHED styling
-    el.textContent = `~${pts} pts via ${prog} · est.${observed ? ` · ${observed}` : ''}`;
-    el.title = `POSSIBLE_MATCH (estimated) — ${opts.match.explanation}`;
+    // Collapsed / POSSIBLE_MATCH posture — never MATCHED styling.
+    // Do not show offer observed_at on the chip; it reads as the host flight time.
+    el.textContent = `${forFlight}~${pts} pts via ${prog} · est.`;
+    el.title = `POSSIBLE_MATCH (estimated)${observed ? ` · offer observed ${observed}` : ''} — ${opts.match.explanation}`;
     el.dataset.afoVerdict = 'POSSIBLE_MATCH';
   }
 
@@ -95,7 +143,7 @@ export function renderBadge(
     opts.onOpen();
   });
 
-  // Prefer appending near the end of the card without replacing host nodes
+  // Card root only. Nesting inside a host cell clips the chip and truncates GF text.
   cardEl.appendChild(el);
   return el;
 }

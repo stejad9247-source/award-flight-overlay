@@ -14,6 +14,13 @@ import type { ExtensionMessage, ExtensionResponse, OverlayMatchBundle } from './
 
 const API_BASE = assertLocalApiBase(DEFAULT_API_BASE);
 const SELECTION_KEY = 'afo.sidepanel.selection';
+const SEARCH_CACHE_TTL_MS = 60_000;
+
+const searchCache = new Map<
+  string,
+  { expires: number; offers: AwardOffer[]; notes: string[] }
+>();
+const matchCache = new Map<string, { expires: number; comparisons: MatchCompareResponse['results'] }>();
 
 chrome.runtime.onInstalled.addListener(() => {
   if (chrome.sidePanel?.setPanelBehavior) {
@@ -47,26 +54,70 @@ async function searchAndMatch(msg: Extract<ExtensionMessage, { type: 'afo.api.se
     cabin: msg.cabin ?? msg.hostItinerary.cabin ?? 'economy',
   };
 
-  const search = await apiFetch<SearchResponse>('/v1/searches', {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
-  const results = await apiFetch<SearchResultsResponse>(`/v1/searches/${search.search_id}/results`);
-  const offers = results.offers ?? [];
-
-  const compare = await apiFetch<MatchCompareResponse>('/v1/matches', {
-    method: 'POST',
-    body: JSON.stringify({
-      host_itinerary: msg.hostItinerary,
+  const cacheKey = [
+    body.origin,
+    body.destination,
+    body.departure_date,
+    body.cabin,
+    String(body.passenger_count),
+  ].join('|');
+  const cachedSearch = searchCache.get(cacheKey);
+  let offers: AwardOffer[] = [];
+  let searchNotes: string[] = [];
+  if (cachedSearch && cachedSearch.expires > Date.now()) {
+    offers = cachedSearch.offers;
+    searchNotes = cachedSearch.notes;
+  } else {
+    const search = await apiFetch<SearchResponse>('/v1/searches', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    const results = await apiFetch<SearchResultsResponse>(
+      `/v1/searches/${search.search_id}/results`,
+    );
+    offers = results.offers ?? [];
+    searchNotes = results.notes ?? [];
+    searchCache.set(cacheKey, {
+      expires: Date.now() + SEARCH_CACHE_TTL_MS,
       offers,
-      cabin_flexible: false,
-    }),
-  });
+      notes: searchNotes,
+    });
+  }
+
+  const matchKey = [
+    cacheKey,
+    msg.phase,
+    msg.hostItinerary.segments[0]?.dep_local ?? '',
+    msg.hostItinerary.segments[0]?.origin ?? '',
+    msg.hostItinerary.segments.at(-1)?.destination ?? '',
+    msg.hostItinerary.segments[0]?.marketing_carrier ?? '',
+    msg.hostItinerary.segments[0]?.flight_number ?? '',
+    String(msg.hostItinerary.segments.length),
+  ].join('|');
+  const cachedMatch = matchCache.get(matchKey);
+  let comparisons: MatchCompareResponse['results'];
+  if (cachedMatch && cachedMatch.expires > Date.now()) {
+    comparisons = cachedMatch.comparisons;
+  } else {
+    const compare = await apiFetch<MatchCompareResponse>('/v1/matches', {
+      method: 'POST',
+      body: JSON.stringify({
+        host_itinerary: msg.hostItinerary,
+        offers,
+        cabin_flexible: false,
+      }),
+    });
+    comparisons = compare.results;
+    matchCache.set(matchKey, {
+      expires: Date.now() + SEARCH_CACHE_TTL_MS,
+      comparisons,
+    });
+  }
 
   return {
     offers,
-    comparisons: compare.results,
-    notes: [...(results.notes ?? []), ...(compare.notes ?? [])],
+    comparisons,
+    notes: [...searchNotes],
   };
 }
 

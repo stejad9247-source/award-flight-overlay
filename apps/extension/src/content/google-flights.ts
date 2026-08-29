@@ -7,13 +7,20 @@ import type { ExtensionMessage, ExtensionResponse, OverlayMatchBundle } from '..
 
 function send<T extends ExtensionResponse>(msg: ExtensionMessage): Promise<T> {
   return new Promise((resolve) => {
-    chrome.runtime.sendMessage(msg, (res: T) => resolve(res));
+    chrome.runtime.sendMessage(msg, (res: T) => {
+      const err = chrome.runtime.lastError?.message;
+      if (err) {
+        resolve({ ok: false, error: err, apiOffline: true } as T);
+        return;
+      }
+      resolve(res);
+    });
   });
 }
 
 const controller = new OverlayController({
   document,
-  debounceMs: 300,
+  debounceMs: 500,
   log: (event, details) => {
     void send({ type: 'afo.api.log', event, details });
   },

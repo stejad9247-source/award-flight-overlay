@@ -5,9 +5,19 @@
  */
 
 import type { ExtractedFlightCard, ParseGoogleFlightsResult } from '../parsing';
+import { API_OFFLINE_ID, BADGE_ATTR } from './badge';
 import type { CardParsePhase } from './messages';
 
 const FLIGHT_NUMBER_STRICT = /^[A-Z0-9]{2,3}\d{1,4}$/;
+const COLLAPSED_TIME_WINDOW_MIN = 60;
+
+function clockToken(raw: string | null): string {
+  if (!raw) return '';
+  const m = raw.match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+  if (!m) return raw.replace(/\s+/g, ' ').trim();
+  const ap = (m[3] ?? '').toUpperCase();
+  return `${Number(m[1])}:${m[2]}${ap ? ` ${ap}` : ''}`;
+}
 
 export function classifyCardPhase(card: ExtractedFlightCard): CardParsePhase {
   if (!card.expanded) return 'COLLAPSED_PARSED';
@@ -24,10 +34,181 @@ export function classifyCardPhase(card: ExtractedFlightCard): CardParsePhase {
   return 'EXPANDED_PARSED';
 }
 
+function hostCardText(cardEl: Element): string {
+  const parts: string[] = [];
+  const walk = (n: Node) => {
+    if (n.nodeType === Node.ELEMENT_NODE) {
+      const el = n as Element;
+      if (el.hasAttribute(BADGE_ATTR) || el.id === API_OFFLINE_ID) return;
+      for (const child of el.childNodes) walk(child);
+      return;
+    }
+    if (n.nodeType === Node.TEXT_NODE) parts.push(n.textContent ?? '');
+  };
+  walk(cardEl);
+  return parts.join('').replace(/\s+/g, ' ').trim().slice(0, 400);
+}
+
 export function contentFingerprint(cardEl: Element): string {
-  const text = (cardEl.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  const text = hostCardText(cardEl);
   const expanded = cardEl.getAttribute('aria-expanded') ?? '';
   return `${expanded}|${text.length}|${text}`;
+}
+
+/** Stable skip-key from parsed fields so host noise / node replacement does not refetch. */
+export function itineraryFingerprint(
+  card: ExtractedFlightCard,
+  phase: CardParsePhase,
+  cardEl?: Element,
+): string {
+  const fn = phase === 'EXPANDED_PARSED' ? (card.flightNumber.value ?? '') : '';
+  const dep = clockToken(cardDepartureClock(card, cardEl) ?? card.departureTime.value);
+  const air = (card.airline.value ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const identity =
+    dep && air ? `${dep}|${air}` : cardEl ? hostCardText(cardEl).slice(0, 160) : `${dep}|${air}`;
+  return [
+    phase,
+    identity,
+    String(card.stops.value ?? ''),
+    String(card.price.value ?? ''),
+    card.currency.value ?? '',
+    fn,
+  ].join('|');
+}
+
+export function clockMinutesFromIso(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const m = String(iso).match(/T(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+export function departureDeltaMinutes(hostIso: string, offerIso: string): number | null {
+  const a = clockMinutesFromIso(hostIso);
+  const b = clockMinutesFromIso(offerIso);
+  if (a == null || b == null) return null;
+  const d = Math.abs(a - b);
+  return Math.min(d, 24 * 60 - d);
+}
+
+export function collapsedTimeWindowOk(hostDepIso: string, offerDepIso: string): boolean {
+  const delta = departureDeltaMinutes(hostDepIso, offerDepIso);
+  return delta != null && delta <= COLLAPSED_TIME_WINDOW_MIN;
+}
+
+/** Minutes from midnight for "6:00 AM", "18:05", or an ISO local datetime. */
+export function clockMinutesFromDisplay(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const iso = clockMinutesFromIso(String(raw));
+  if (iso != null) return iso;
+  const m = String(raw).match(/(\d{1,2}):(\d{2})\s*([AP])\.?M\.?/i) ?? String(raw).match(/(\d{1,2}):(\d{2})(?!\d)/);
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = Number(m[2]);
+  const ap = m[3]?.toUpperCase();
+  if (ap === 'P' || ap === 'PM') {
+    if (h < 12) h += 12;
+  }
+  if ((ap === 'A' || ap === 'AM') && h === 12) h = 0;
+  if (!ap && h > 23) return null;
+  return h * 60 + min;
+}
+
+export function timesWithinCollapsedWindow(
+  hostRaw: string | null | undefined,
+  offerRaw: string | null | undefined,
+): boolean {
+  const a = clockMinutesFromDisplay(hostRaw);
+  const b = clockMinutesFromDisplay(offerRaw);
+  if (a == null || b == null) return false;
+  const d = Math.abs(a - b);
+  return Math.min(d, 24 * 60 - d) <= COLLAPSED_TIME_WINDOW_MIN;
+}
+
+const CLOCK_RE = /(\d{1,2}:\d{2}\s*[AP]\.?M\.?)/i;
+
+function normalizeClock(raw: string): string {
+  const m = raw.match(/(\d{1,2}):(\d{2})\s*([AP])\.?M\.?/i);
+  if (!m) return raw.replace(/\s+/g, ' ').trim();
+  return `${Number(m[1])}:${m[2]} ${m[3].toUpperCase()}M`;
+}
+
+function departureClockFromAria(cardEl: Element): string | null {
+  const labels: string[] = [];
+  const self = cardEl.getAttribute('aria-label');
+  if (self) labels.push(self);
+  for (const n of cardEl.querySelectorAll('[aria-label]')) {
+    const v = n.getAttribute('aria-label');
+    if (v) labels.push(v);
+  }
+  for (const label of labels) {
+    const dedicated = label.match(/Departure time:?\s*(\d{1,2}:\d{2}\s*[AP]\.?M\.?)/i);
+    if (dedicated) return normalizeClock(dedicated[1]);
+  }
+  for (const label of labels) {
+    const leaves = label.match(/Leaves .+? at (\d{1,2}:\d{2}\s*[AP]\.?M\.?)/i);
+    if (leaves) return normalizeClock(leaves[1]);
+  }
+  return null;
+}
+
+export function cardDepartureClock(card: ExtractedFlightCard, cardEl?: Element): string | null {
+  if (cardEl) {
+    const fromAria = departureClockFromAria(cardEl);
+    if (fromAria) return fromAria;
+    const clocks = [...hostCardText(cardEl).matchAll(new RegExp(CLOCK_RE, 'gi'))].map((m) =>
+      normalizeClock(m[1]),
+    );
+    if (clocks[0]) return clocks[0];
+  }
+  const fromField = card.departureTime.value;
+  if (fromField && clockMinutesFromDisplay(fromField) != null) return fromField;
+  return null;
+}
+
+export function isoTimeFromClock(raw: string | null | undefined): string | null {
+  const mins = clockMinutesFromDisplay(raw);
+  if (mins == null) return null;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
+}
+
+export function applyHostDepartureClock(
+  host: { segments: Array<{ dep_local?: string | Date | null }> },
+  clock: string | null,
+): void {
+  const time = isoTimeFromClock(clock);
+  const seg = host.segments[0];
+  if (!time || !seg) return;
+  const date = String(seg.dep_local ?? '').match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  if (!date) return;
+  seg.dep_local = `${date}T${time}`;
+}
+
+export function firstOfferDeparture(
+  offers: Array<{ segments?: Array<{ dep_local?: string | Date | null }> }>,
+): string | null {
+  for (const offer of offers) {
+    const dep = offer.segments?.[0]?.dep_local;
+    if (dep != null && String(dep).trim()) return String(dep);
+  }
+  return null;
+}
+
+/** When inventory has timed segments, skip hosts that cannot POSSIBLE_MATCH on time/stops. */
+export function offerPlausibleForHost(
+  host: { segments: Array<{ dep_local?: string | Date | null }> },
+  offers: Array<{ segments?: Array<{ dep_local?: string | Date | null }> }>,
+): boolean {
+  const timed = offers.filter((o) => (o.segments?.length ?? 0) > 0);
+  if (timed.length === 0) return true;
+  const hostDep = String(host.segments[0]?.dep_local ?? '');
+  const hostLen = host.segments.length;
+  return timed.some((o) => {
+    if ((o.segments?.length ?? 0) !== hostLen) return false;
+    return collapsedTimeWindowOk(hostDep, String(o.segments?.[0]?.dep_local ?? ''));
+  });
 }
 
 export function isRoundTripPage(doc: Document): boolean {
