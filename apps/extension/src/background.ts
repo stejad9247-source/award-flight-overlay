@@ -15,6 +15,9 @@ import type {
   ExtensionResponse,
   FlexibleDateResult,
   OverlayMatchBundle,
+  Watch,
+  WatchEvaluation,
+  WatchEvaluationList,
 } from './overlay/messages';
 
 const API_BASE = assertLocalApiBase(DEFAULT_API_BASE);
@@ -166,6 +169,85 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
         respond({
           ok: false,
           error: err instanceof Error ? err.message : 'flexible date search failed',
+          apiOffline: true,
+        });
+      }
+    })();
+    return true;
+  }
+
+  if (message?.type === 'afo.api.watch.create') {
+    void (async () => {
+      try {
+        const watch = await apiFetch<Watch>('/v1/watches', {
+          method: 'POST',
+          body: JSON.stringify(message.watch),
+        });
+        respond({ ok: true, watch });
+      } catch (err) {
+        respond({
+          ok: false,
+          error: err instanceof Error ? err.message : 'watch create failed',
+          apiOffline: true,
+        });
+      }
+    })();
+    return true;
+  }
+
+  if (message?.type === 'afo.api.watch.list') {
+    void (async () => {
+      try {
+        const body = await apiFetch<{ watches: Watch[] }>('/v1/watches');
+        respond({ ok: true, watches: body.watches });
+      } catch (err) {
+        respond({
+          ok: false,
+          error: err instanceof Error ? err.message : 'watch list failed',
+          apiOffline: true,
+        });
+      }
+    })();
+    return true;
+  }
+
+  if (message?.type === 'afo.api.watch.check') {
+    void (async () => {
+      try {
+        if (message.watchId) {
+          const evaluation = await apiFetch<WatchEvaluation>(
+            `/v1/watches/${message.watchId}/check`,
+            { method: 'POST' },
+          );
+          respond({ ok: true, evaluation });
+          return;
+        }
+        const evaluations = await apiFetch<WatchEvaluationList>('/v1/watches/check', {
+          method: 'POST',
+        });
+        respond({ ok: true, evaluations });
+      } catch (err) {
+        respond({
+          ok: false,
+          error: err instanceof Error ? err.message : 'watch check failed',
+          apiOffline: true,
+        });
+      }
+    })();
+    return true;
+  }
+
+  if (message?.type === 'afo.api.watch.delete') {
+    void (async () => {
+      try {
+        await apiFetch<{ watches: Watch[] }>(`/v1/watches/${message.watchId}`, {
+          method: 'DELETE',
+        });
+        respond({ ok: true, deleted: true });
+      } catch (err) {
+        respond({
+          ok: false,
+          error: err instanceof Error ? err.message : 'watch delete failed',
           apiOffline: true,
         });
       }

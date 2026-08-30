@@ -6,10 +6,10 @@ Persistent memory for the autonomous delivery loop.
 
 | Field | Value |
 |-------|-------|
-| Timestamp (UTC) | 2026-08-29T17:30:00Z |
+| Timestamp (UTC) | 2026-08-30T05:20:00Z |
 | Branch | `main` |
-| Phase | **3 — P3-T1 shipped and live-verified; P3-T2 partially done** |
-| Current goal | Human decision on ADR-015 (seats.aero) and round-trip strategy |
+| Phase | **3/6 — overlay live; watchlist shipped; round-trip + persistence remain** |
+| Current goal | P3-T2 remainder (round-trip) then P2-T5/P2-T7 persistence |
 
 ## Provider decisions closed (2026-08-29)
 
@@ -41,42 +41,51 @@ Persistent memory for the autonomous delivery loop.
   - Side panel: offers, CPP estimate, static Amex table, placeholder deep link
   - `POST /v1/client-logs` sanitized diagnostics
   - Vitest + Playwright fixture-replay; ADR-014; MANUAL_TESTING.md
+- [x] Multi-program mock + manual import + flexible-date search
+- [x] Side panel filters/sort + cheapest-nearby-dates calendar
+- [x] P6-T1 on-demand watchlist (`/v1/watches`, side panel Check now)
+  - No background provider polling (compliance)
+  - `real_data_only` ignores synthetic mock inventory
+  - In-memory until P2-T5 persistence
 
 ## Test status
 
 | Check | Result |
 |-------|--------|
-| Extension vitest + fixture validate | **25 + 5 passed** |
-| Playwright fixture-replay | **3 passed** |
-| `uv run pytest` | **51 passed** |
+| Extension vitest + fixture validate | **57 + 5 passed** |
+| Playwright fixture-replay | **3 passed** (last run 2026-08-29) |
+| `uv run pytest` | **72 passed** |
 | ruff | Pass |
 | pnpm format/typecheck/build | Pass |
 | `pnpm fixtures:validate` | OK |
 
 ## Known limitations
 
-- Round-trip GF results explicitly skipped (logged); one-way only in P3-T1
+- Round-trip GF results explicitly skipped (logged); one-way only until a fixture exists
+- Watchlist and imports are in-memory and vanish on API restart
 - True 24h same-URL selector stability pair still outstanding
 - Metro city-only form fields may lack IATA; host segments used as fallback
-- Mock award inventory only; placeholder booking URLs
+- Mock award inventory only unless the user imports rows; placeholder booking URLs
 - CPP computed client-side pending dedicated P2-T4 API surface
 - Some captures named `collapsed` still contain an expanded row in the DOM
 
 ## Deferred / next
 
-1. **Human:** approve or reject ADR-015 (seats.aero); decide round-trip strategy
-2. **P3-T2 remainder:** round-trip support once a real fixture is captured
-3. **P5-T1:** `SeatsAeroProvider` behind `PROVIDERS_SEATSAERO_ENABLED`, only after ADR-015 approval
-4. Do **not** auto-expand cards or broaden host permissions
-5. Do **not** implement point.me via session cookies — blocked by ADR-009 / ADR-016
+1. **P3-T2 remainder:** round-trip support once a real fixture is captured; needs a cash-vs-CPP decision
+2. **P2-T5 / P2-T7:** persist searches, imports, and watches; export/delete hooks
+3. Do **not** auto-expand cards or broaden host permissions
+4. Do **not** implement point.me via session cookies — blocked by ADR-009 / ADR-016
+5. Do **not** add background award polling — watches stay on-demand
 
 ## Provider position (2026-08-29)
 
-- **seats.aero:** official Partner API exists; Pro key is non-commercial, 1,000 req/day, may be geo-restricted. Viable as Mode D pending ADR-015 approval.
-- **point.me:** no public/partner/developer API; Gateway is a private B2B embed. Blocker B-PM-001 stands. A paid subscription does not grant integration rights.
+- **seats.aero:** official Partner API exists, but ADR-015 is **rejected** (paid plan). Do not implement.
+- **point.me:** no public/partner/developer API; Gateway is a private B2B embed. Blocker B-PM-001 stands. Session-cookie automation is forbidden.
 
 ## History
 
 | When (UTC) | Event |
 |------------|-------|
+| 2026-08-30 | P6-T1 on-demand watchlist; no background polling |
+| 2026-08-29 | Provider decisions closed; multi-program mock; manual import; flexible dates; side-panel filters |
 | 2026-08-09 | Fixture infra; P2-T3 spike; real fixtures; P3-T1 reduced-fields overlay |

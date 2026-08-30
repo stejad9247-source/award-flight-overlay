@@ -21,6 +21,10 @@ def test_openapi_contains_search_paths_and_schemas():
     assert "/v1/searches/{search_id}" in paths
     assert "/v1/searches/{search_id}/results" in paths
     assert "/v1/matches" in paths
+    assert "/v1/watches" in paths
+    assert "/v1/watches/{watch_id}" in paths
+    assert "/v1/watches/check" in paths
+    assert "/v1/watches/{watch_id}/check" in paths
     post = paths["/v1/searches"]["post"]
     params = post.get("parameters") or []
     names = {p.get("name") for p in params}
@@ -40,6 +44,10 @@ def test_openapi_contains_search_paths_and_schemas():
         "ProviderCapabilities",
         "ErrorResponse",
         "CashOffer",
+        "Watch",
+        "WatchCreateRequest",
+        "WatchEvaluation",
+        "WatchListResponse",
     ):
         assert name in components, f"missing schema {name}"
 

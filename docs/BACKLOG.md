@@ -88,11 +88,11 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 
 ## Phase 6 — Alerts and hardening
 
-| ID | Task | Acceptance criteria |
-|----|------|---------------------|
-| P6-T1 | Alerts on stored/authorized data | Opt-in; no credential use |
-| P6-T2 | Security + a11y + performance review | Checklist signed in LOOP_STATE |
-| P6-T3 | Cache/error hardening | Chaos tests for provider timeouts |
+| ID | Task | Acceptance criteria | Status |
+|----|------|---------------------|--------|
+| P6-T1 | Alerts on stored/authorized data | Opt-in; no credential use | `[x]` On-demand watchlist (`/v1/watches` + side panel). No background polling, no Chrome notifications. In-memory until P2-T5 |
+| P6-T2 | Security + a11y + performance review | Checklist signed in LOOP_STATE | `[ ]` |
+| P6-T3 | Cache/error hardening | Chaos tests for provider timeouts | `[ ]` |
 
 ---
 

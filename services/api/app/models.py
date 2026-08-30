@@ -240,6 +240,75 @@ class FlexibleDateSearchResponse(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
+class WatchCreateRequest(BaseModel):
+    """Save a route/date window and the conditions worth being told about."""
+
+    origin: str
+    destination: str
+    start_date: date
+    end_date: date
+    cabin: str = Field(default="economy")
+    passenger_count: int = Field(default=1, ge=1, le=9)
+    min_award_seats: int = Field(default=1, ge=1, le=9)
+    max_points: int | None = Field(
+        default=None, ge=0, description="Alert only at or below this points price"
+    )
+    programs: list[str] = Field(default_factory=list)
+    label: str | None = None
+    real_data_only: bool = Field(
+        default=False,
+        description="Ignore synthetic mock inventory when deciding whether to alert",
+    )
+
+
+class Watch(BaseModel):
+    watch_id: UUID
+    created_at: datetime
+    origin: str
+    destination: str
+    start_date: date
+    end_date: date
+    cabin: Cabin
+    passenger_count: int
+    min_award_seats: int
+    max_points: int | None = None
+    programs: list[str] = Field(default_factory=list)
+    label: str | None = None
+    real_data_only: bool = False
+    last_checked_at: datetime | None = None
+    last_triggered_at: datetime | None = None
+
+
+class WatchHit(BaseModel):
+    departure_date: date
+    points: int
+    taxes_fees: float
+    program: str
+    provider_id: str
+    seats: int | None = None
+    synthetic: bool = False
+
+
+class WatchEvaluation(BaseModel):
+    watch_id: UUID
+    label: str | None = None
+    triggered: bool
+    checked_at: datetime
+    hits: list[WatchHit] = Field(default_factory=list)
+    best_points: int | None = None
+    reason: str
+
+
+class WatchListResponse(BaseModel):
+    watches: list[Watch] = Field(default_factory=list)
+
+
+class WatchEvaluationListResponse(BaseModel):
+    evaluations: list[WatchEvaluation] = Field(default_factory=list)
+    triggered_count: int = Field(default=0, ge=0)
+    notes: list[str] = Field(default_factory=list)
+
+
 class ManualAwardImport(BaseModel):
     """
     One user-supplied award availability row (Mode B).

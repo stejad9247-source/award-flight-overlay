@@ -19,7 +19,7 @@ from app.models import (
 from app.providers.manual_import import ManualImportProvider
 from app.providers.mock import MockAwardProvider
 from app.providers.pointsme_stub import PointsMeConnector
-from app.routers import client_logs, imports, matches, searches
+from app.routers import client_logs, imports, matches, searches, watches
 
 settings = get_settings()
 
@@ -48,7 +48,7 @@ app.add_middleware(
     allow_origins=[o for o in settings.cors_origin_list if not o.endswith("://*")],
     allow_origin_regex=r"chrome-extension://.*",
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Idempotency-Key"],
 )
 
@@ -56,6 +56,7 @@ app.add_exception_handler(AppError, app_error_handler)
 app.include_router(searches.router)
 app.include_router(matches.router)
 app.include_router(imports.router)
+app.include_router(watches.router)
 app.include_router(client_logs.router)
 
 

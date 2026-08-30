@@ -51,6 +51,10 @@ export type ExtensionMessage =
       endDate: string;
       cabin?: string;
     }
+  | { type: 'afo.api.watch.create'; watch: WatchCreatePayload }
+  | { type: 'afo.api.watch.list' }
+  | { type: 'afo.api.watch.check'; watchId?: string }
+  | { type: 'afo.api.watch.delete'; watchId: string }
   | { type: 'afo.api.log'; event: string; details?: Record<string, unknown> }
   | { type: 'afo.sidepanel.open'; bundle: OverlayMatchBundle }
   | { type: 'afo.sidepanel.getSelection' }
@@ -77,9 +81,72 @@ export interface FlexibleDateResult {
   notes: string[];
 }
 
+export interface WatchCreatePayload {
+  origin: string;
+  destination: string;
+  start_date: string;
+  end_date: string;
+  cabin?: string;
+  passenger_count?: number;
+  min_award_seats?: number;
+  max_points?: number | null;
+  programs?: string[];
+  label?: string | null;
+  real_data_only?: boolean;
+}
+
+export interface Watch {
+  watch_id: string;
+  created_at: string;
+  origin: string;
+  destination: string;
+  start_date: string;
+  end_date: string;
+  cabin: string;
+  passenger_count: number;
+  min_award_seats: number;
+  max_points: number | null;
+  programs: string[];
+  label: string | null;
+  real_data_only: boolean;
+  last_checked_at: string | null;
+  last_triggered_at: string | null;
+}
+
+export interface WatchHit {
+  departure_date: string;
+  points: number;
+  taxes_fees: number;
+  program: string;
+  provider_id: string;
+  seats: number | null;
+  synthetic: boolean;
+}
+
+export interface WatchEvaluation {
+  watch_id: string;
+  label: string | null;
+  triggered: boolean;
+  checked_at: string;
+  hits: WatchHit[];
+  best_points: number | null;
+  reason: string;
+}
+
+export interface WatchEvaluationList {
+  evaluations: WatchEvaluation[];
+  triggered_count: number;
+  notes: string[];
+}
+
 export type ExtensionResponse =
   | { ok: true; phase?: number; shell?: boolean }
   | { ok: true; flexibleDates: FlexibleDateResult }
+  | { ok: true; watch: Watch }
+  | { ok: true; watches: Watch[] }
+  | { ok: true; evaluation: WatchEvaluation }
+  | { ok: true; evaluations: WatchEvaluationList }
+  | { ok: true; deleted: true }
   | { ok: true; healthy: boolean }
   | { ok: true; bundle: OverlayMatchBundle }
   | { ok: true; logged: boolean }

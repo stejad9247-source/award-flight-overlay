@@ -18,6 +18,7 @@ import type {
   FlexibleDateResult,
   OverlayMatchBundle,
 } from '../overlay/messages';
+import { Watchlist } from './watchlist';
 
 const styles: Record<string, CSSProperties> = {
   page: {
@@ -213,6 +214,7 @@ function SidePanelApp() {
         <h1 style={styles.h1}>Award Flight Overlay</h1>
         <p style={styles.muted}>{error ?? 'Waiting for a badge selection…'}</p>
         <p style={styles.muted}>Local API: {DEFAULT_API_BASE}</p>
+        <Watchlist bundle={null} />
       </main>
     );
   }
@@ -366,6 +368,8 @@ function SidePanelApp() {
       ))}
 
       <FlexibleDates bundle={selection} />
+
+      <Watchlist bundle={selection} />
 
       {cpp && (
         <section style={styles.card}>
