@@ -199,6 +199,47 @@ class SearchResponse(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
+class FlexibleDateSearchRequest(BaseModel):
+    """Cheapest-award-by-date over a departure date range."""
+
+    origin: str
+    destination: str
+    start_date: date
+    end_date: date
+    trip_type: TripType = TripType.ONE_WAY
+    passenger_count: int = Field(default=1, ge=1, le=9)
+    cabin: str = Field(default="economy")
+    min_award_seats: int = Field(default=1, ge=1, le=9)
+    preferred_programs: list[str] = Field(default_factory=list)
+
+
+class FlexibleDateCell(BaseModel):
+    """One day in the range. `cheapest_points` is None when nothing was found."""
+
+    departure_date: date
+    cheapest_points: int | None = None
+    taxes_fees: float | None = None
+    tax_currency: str | None = None
+    program: str | None = None
+    provider_id: str | None = None
+    seats: int | None = None
+    offer_count: int = Field(default=0, ge=0)
+
+
+class FlexibleDateSearchResponse(BaseModel):
+    origin: str
+    destination: str
+    cabin: Cabin
+    start_date: date
+    end_date: date
+    days: list[FlexibleDateCell] = Field(default_factory=list)
+    best_date: date | None = Field(
+        default=None, description="Date with the lowest points in the range"
+    )
+    best_points: int | None = None
+    notes: list[str] = Field(default_factory=list)
+
+
 class ManualAwardImport(BaseModel):
     """
     One user-supplied award availability row (Mode B).

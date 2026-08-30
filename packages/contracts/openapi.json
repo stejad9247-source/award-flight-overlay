@@ -445,6 +445,226 @@
         "title": "ErrorResponse",
         "type": "object"
       },
+      "FlexibleDateCell": {
+        "description": "One day in the range. `cheapest_points` is None when nothing was found.",
+        "properties": {
+          "cheapest_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cheapest Points"
+          },
+          "departure_date": {
+            "format": "date",
+            "title": "Departure Date",
+            "type": "string"
+          },
+          "offer_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Offer Count",
+            "type": "integer"
+          },
+          "program": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Program"
+          },
+          "provider_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Id"
+          },
+          "seats": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seats"
+          },
+          "tax_currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tax Currency"
+          },
+          "taxes_fees": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taxes Fees"
+          }
+        },
+        "required": [
+          "departure_date"
+        ],
+        "title": "FlexibleDateCell",
+        "type": "object"
+      },
+      "FlexibleDateSearchRequest": {
+        "description": "Cheapest-award-by-date over a departure date range.",
+        "properties": {
+          "cabin": {
+            "default": "economy",
+            "title": "Cabin",
+            "type": "string"
+          },
+          "destination": {
+            "title": "Destination",
+            "type": "string"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "min_award_seats": {
+            "default": 1,
+            "maximum": 9.0,
+            "minimum": 1.0,
+            "title": "Min Award Seats",
+            "type": "integer"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "passenger_count": {
+            "default": 1,
+            "maximum": 9.0,
+            "minimum": 1.0,
+            "title": "Passenger Count",
+            "type": "integer"
+          },
+          "preferred_programs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Preferred Programs",
+            "type": "array"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          },
+          "trip_type": {
+            "$ref": "#/components/schemas/TripType",
+            "default": "one_way"
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "start_date",
+          "end_date"
+        ],
+        "title": "FlexibleDateSearchRequest",
+        "type": "object"
+      },
+      "FlexibleDateSearchResponse": {
+        "properties": {
+          "best_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date with the lowest points in the range",
+            "title": "Best Date"
+          },
+          "best_points": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Points"
+          },
+          "cabin": {
+            "$ref": "#/components/schemas/Cabin"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/FlexibleDateCell"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "destination": {
+            "title": "Destination",
+            "type": "string"
+          },
+          "end_date": {
+            "format": "date",
+            "title": "End Date",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin",
+          "destination",
+          "cabin",
+          "start_date",
+          "end_date"
+        ],
+        "title": "FlexibleDateSearchResponse",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2186,6 +2406,84 @@
           }
         },
         "summary": "Create a search (sync mock orchestration)",
+        "tags": [
+          "searches"
+        ]
+      }
+    },
+    "/v1/searches/flexible-dates": {
+      "post": {
+        "operationId": "flexible_date_search_v1_searches_flexible_dates_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlexibleDateSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlexibleDateSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Invalid or oversized date range"
+          },
+          "401": {
+            "description": "Invalid API token"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Provider disabled"
+          }
+        },
+        "summary": "Cheapest award points per day across a departure date range",
         "tags": [
           "searches"
         ]

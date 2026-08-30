@@ -8,10 +8,34 @@ from uuid import UUID
 from fastapi import APIRouter, Body, Depends, Header
 
 from app.deps import require_api_token
-from app.models import CreateSearchRequest, SearchResponse, SearchResultsResponse
+from app.models import (
+    CreateSearchRequest,
+    FlexibleDateSearchRequest,
+    FlexibleDateSearchResponse,
+    SearchResponse,
+    SearchResultsResponse,
+)
 from app.search_service import SearchService, get_search_service
 
 router = APIRouter(prefix="/v1/searches", tags=["searches"])
+
+
+@router.post(
+    "/flexible-dates",
+    response_model=FlexibleDateSearchResponse,
+    summary="Cheapest award points per day across a departure date range",
+    responses={
+        400: {"description": "Invalid or oversized date range"},
+        401: {"description": "Invalid API token"},
+        503: {"description": "Provider disabled"},
+    },
+)
+def flexible_date_search(
+    payload: Annotated[FlexibleDateSearchRequest, Body()],
+    _auth: Annotated[None, Depends(require_api_token)],
+    service: Annotated[SearchService, Depends(get_search_service)],
+) -> FlexibleDateSearchResponse:
+    return service.flexible_date_search(payload)
 
 
 @router.post(
