@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
@@ -30,6 +31,10 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://afo:afo@127.0.0.1:5432/award_flight_overlay"
     redis_url: str = "redis://127.0.0.1:6379/0"
+    data_dir: Path = Field(
+        default=Path(".data"),
+        description="Local directory for user-owned imports and watches",
+    )
 
     providers_mock_enabled: bool = True
     providers_manual_import_enabled: bool = True
@@ -77,6 +82,9 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [part.strip() for part in self.cors_origins.split(",") if part.strip()]
+
+    def data_file(self, name: str) -> Path:
+        return self.data_dir / name
 
 
 @lru_cache

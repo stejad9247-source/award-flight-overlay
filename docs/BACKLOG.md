@@ -47,9 +47,9 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked
 | **P2-T2.5** | Human fixture capture infrastructure | Dirs, meta schema, `pnpm fixtures:validate`, redaction scan, CI; **no live captures** | `[x]` infra |
 | **P2-T3** | Google Flights DOM parse risk-spike | Spike report with real fixtures; CONDITIONAL-GO reduced-fields; Phase 3 UI gated on human review | `[x]` |
 | P2-T4 | CPP + recommendation | Formula tests; explanation strings; no calc when incomparable | `[~]` client-side in P3-T1; API later |
-| P2-T5 | Persist search jobs | Postgres-backed search/results; replace ephemeral store | `[ ]` |
+| P2-T5 | Persist search jobs | Postgres-backed search/results; replace ephemeral store | `[ ]` Search jobs stay ephemeral (ADR-011). Imports/watches persist to `DATA_DIR` JSON |
 | P2-T6 | Cache + rate limit | Redis TTL behavior tested with fakeredis or Compose | `[ ]` |
-| P2-T7 | Export/delete hooks | Endpoints wipe/export user-owned data | `[ ]` |
+| P2-T7 | Export/delete hooks | Endpoints wipe/export user-owned data | `[x]` `/v1/account/export` + `DELETE /v1/account`; per-resource export/delete for imports and watches |
 | P2-T8 | OpenAPI→TS codegen | Replace hand-sync; keep drift CI | `[ ]` |
 
 ---

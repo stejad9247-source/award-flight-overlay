@@ -35,6 +35,9 @@ apps/web/out/
 
 # Docker / local data
 data/
+.data/
+services/api/.data/
+services/api/tests/_tmp_data/
 *.sqlite
 *.db
 docker-data/

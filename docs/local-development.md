@@ -55,6 +55,8 @@ $search | ConvertTo-Json -Depth 6
 Invoke-RestMethod "http://127.0.0.1:8791/v1/searches/$($search.search_id)/results"
 ```
 
+Search jobs stay in memory (ADR-011). Imports and watches persist as JSON under `DATA_DIR` (default `services/api/.data`). Export or wipe them with `GET /v1/account/export` and `DELETE /v1/account`.
+
 Export OpenAPI after API contract changes:
 
 ```powershell

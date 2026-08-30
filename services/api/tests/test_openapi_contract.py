@@ -25,6 +25,9 @@ def test_openapi_contains_search_paths_and_schemas():
     assert "/v1/watches/{watch_id}" in paths
     assert "/v1/watches/check" in paths
     assert "/v1/watches/{watch_id}/check" in paths
+    assert "/v1/watches/export" in paths
+    assert "/v1/account/export" in paths
+    assert "/v1/account" in paths
     post = paths["/v1/searches"]["post"]
     params = post.get("parameters") or []
     names = {p.get("name") for p in params}

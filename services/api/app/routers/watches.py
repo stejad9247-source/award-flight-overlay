@@ -51,6 +51,18 @@ def list_watches(
 
 
 @router.get(
+    "/export",
+    response_model=list[Watch],
+    summary="Export saved watches (user-owned data)",
+)
+def export_watches(
+    _auth: Annotated[None, Depends(require_api_token)],
+    store: Annotated[WatchStore, Depends(get_watch_store)],
+) -> list[Watch]:
+    return store.all()
+
+
+@router.get(
     "/{watch_id}",
     response_model=Watch,
     summary="Get one saved watch",

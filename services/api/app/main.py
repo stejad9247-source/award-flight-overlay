@@ -19,7 +19,7 @@ from app.models import (
 from app.providers.manual_import import ManualImportProvider
 from app.providers.mock import MockAwardProvider
 from app.providers.pointsme_stub import PointsMeConnector
-from app.routers import client_logs, imports, matches, searches, watches
+from app.routers import account, client_logs, imports, matches, searches, watches
 
 settings = get_settings()
 
@@ -57,6 +57,7 @@ app.include_router(searches.router)
 app.include_router(matches.router)
 app.include_router(imports.router)
 app.include_router(watches.router)
+app.include_router(account.router)
 app.include_router(client_logs.router)
 
 

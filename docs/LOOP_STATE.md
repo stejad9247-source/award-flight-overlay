@@ -9,7 +9,7 @@ Persistent memory for the autonomous delivery loop.
 | Timestamp (UTC) | 2026-08-30T05:20:00Z |
 | Branch | `main` |
 | Phase | **3/6 — overlay live; watchlist shipped; round-trip + persistence remain** |
-| Current goal | P3-T2 remainder (round-trip) then P2-T5/P2-T7 persistence |
+| Current goal | Human RT fixture for return-leg matching; P2-T5/P2-T6 if needed |
 
 ## Provider decisions closed (2026-08-29)
 
@@ -48,6 +48,7 @@ Persistent memory for the autonomous delivery loop.
   - `real_data_only` ignores synthetic mock inventory
   - In-memory until P2-T5 persistence
 - [x] ADR-017: round-trip overlay is outbound-only; CPP hidden when cash is a RT total
+- [x] P2-T7 user-data export/delete; imports and watches persist on disk
 
 ## Test status
 
@@ -55,7 +56,7 @@ Persistent memory for the autonomous delivery loop.
 |-------|--------|
 | Extension vitest + fixture validate | **57 + 5 passed** |
 | Playwright fixture-replay | **3 passed** (last run 2026-08-29) |
-| `uv run pytest` | **72 passed** |
+| `uv run pytest` | **76 passed** |
 | ruff | Pass |
 | pnpm format/typecheck/build | Pass |
 | `pnpm fixtures:validate` | OK |
@@ -63,7 +64,7 @@ Persistent memory for the autonomous delivery loop.
 ## Known limitations
 
 - Round-trip GF pages badge outbound only; CPP hidden (ADR-017). Return-leg matching needs a captured fixture
-- Watchlist and imports are in-memory and vanish on API restart
+- Search jobs stay ephemeral (ADR-011). Imports and watches persist under `DATA_DIR` (default `.data/`)
 - True 24h same-URL selector stability pair still outstanding
 - Metro city-only form fields may lack IATA; host segments used as fallback
 - Mock award inventory only unless the user imports rows; placeholder booking URLs
@@ -73,10 +74,11 @@ Persistent memory for the autonomous delivery loop.
 ## Deferred / next
 
 1. **P3-T2 remainder:** return-leg matching once a human captures a RT fixture (ADR-017 covers outbound)
-2. **P2-T5 / P2-T7:** persist searches, imports, and watches; export/delete hooks
-3. Do **not** auto-expand cards or broaden host permissions
-4. Do **not** implement point.me via session cookies — blocked by ADR-009 / ADR-016
-5. Do **not** add background award polling — watches stay on-demand
+2. **P2-T5:** persist search jobs to Postgres if we ever need them after restart
+3. **P2-T6:** Redis cache + rate limit
+4. Do **not** auto-expand cards or broaden host permissions
+5. Do **not** implement point.me via session cookies — blocked by ADR-009 / ADR-016
+6. Do **not** add background award polling — watches stay on-demand
 
 ## Provider position (2026-08-29)
 
@@ -87,6 +89,6 @@ Persistent memory for the autonomous delivery loop.
 
 | When (UTC) | Event |
 |------------|-------|
-| 2026-08-30 | P6-T1 on-demand watchlist; no background polling |
+| 2026-08-30 | P6-T1 watchlist; ADR-017 outbound RT; P2-T7 persist/export user data |
 | 2026-08-29 | Provider decisions closed; multi-program mock; manual import; flexible dates; side-panel filters |
 | 2026-08-09 | Fixture infra; P2-T3 spike; real fixtures; P3-T1 reduced-fields overlay |

@@ -365,6 +365,21 @@ class ManualImportSummary(BaseModel):
     routes: list[str] = Field(default_factory=list)
 
 
+class UserDataExport(BaseModel):
+    """User-owned local data (imports + watches). Search jobs are not included."""
+
+    exported_at: datetime
+    imports: list[ManualAwardImport] = Field(default_factory=list)
+    watches: list[Watch] = Field(default_factory=list)
+    notes: list[str] = Field(default_factory=list)
+
+
+class UserDataDeleteResponse(BaseModel):
+    imports_deleted: int = Field(ge=0)
+    watches_deleted: int = Field(ge=0)
+    notes: list[str] = Field(default_factory=list)
+
+
 class SearchResultsResponse(BaseModel):
     search_id: UUID
     status: SearchStatus
