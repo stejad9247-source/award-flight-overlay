@@ -10,7 +10,12 @@ import type {
   SearchResponse,
   SearchResultsResponse,
 } from '@afo/contracts';
-import type { ExtensionMessage, ExtensionResponse, OverlayMatchBundle } from './overlay/messages';
+import type {
+  ExtensionMessage,
+  ExtensionResponse,
+  FlexibleDateResult,
+  OverlayMatchBundle,
+} from './overlay/messages';
 
 const API_BASE = assertLocalApiBase(DEFAULT_API_BASE);
 const SELECTION_KEY = 'afo.sidepanel.selection';
@@ -138,6 +143,31 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
         respond({ ok: true, healthy: true });
       } catch {
         respond({ ok: true, healthy: false });
+      }
+    })();
+    return true;
+  }
+
+  if (message?.type === 'afo.api.flexibleDates') {
+    void (async () => {
+      try {
+        const flexibleDates = await apiFetch<FlexibleDateResult>('/v1/searches/flexible-dates', {
+          method: 'POST',
+          body: JSON.stringify({
+            origin: message.origin,
+            destination: message.destination,
+            start_date: message.startDate,
+            end_date: message.endDate,
+            cabin: message.cabin ?? 'economy',
+          }),
+        });
+        respond({ ok: true, flexibleDates });
+      } catch (err) {
+        respond({
+          ok: false,
+          error: err instanceof Error ? err.message : 'flexible date search failed',
+          apiOffline: true,
+        });
       }
     })();
     return true;

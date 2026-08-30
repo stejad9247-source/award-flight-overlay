@@ -1,14 +1,23 @@
 import { createRoot } from 'react-dom/client';
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { DEFAULT_API_BASE } from '@afo/config';
-import type { AwardOffer } from '@afo/contracts';
 import {
   AMEX_TRANSFER_FEATURE_ENABLED,
   AMEX_TRANSFER_IRREVERSIBILITY_WARNING,
   transferPathsForProgram,
 } from '../overlay/amex-transfers';
 import { computeCpp } from '../overlay/cpp';
-import type { ExtensionResponse, OverlayMatchBundle } from '../overlay/messages';
+import {
+  availablePrograms,
+  buildOfferRows,
+  filterAndSortOffers,
+  type OfferSortKey,
+} from '../overlay/offer-view';
+import type {
+  ExtensionResponse,
+  FlexibleDateResult,
+  OverlayMatchBundle,
+} from '../overlay/messages';
 
 const styles: Record<string, CSSProperties> = {
   page: {
@@ -49,11 +58,147 @@ const styles: Record<string, CSSProperties> = {
     cursor: 'pointer',
     fontFamily: 'inherit',
   },
+  controls: {
+    marginTop: 12,
+    padding: 10,
+    border: '1px solid #d4cbb8',
+    background: '#fbf9f5',
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: 8,
+    alignItems: 'center',
+    fontSize: 12,
+  },
+  control: { display: 'flex', alignItems: 'center', gap: 4 },
+  input: { font: 'inherit', padding: '2px 4px', width: 90 },
+  chip: {
+    display: 'inline-block',
+    padding: '1px 5px',
+    borderRadius: 3,
+    fontSize: 11,
+    border: '1px solid #b9ac90',
+  },
+  synthetic: { background: '#f0ece3', color: '#6a6250' },
+  real: { background: '#e6f0e8', color: '#2f6f4e' },
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))',
+    gap: 6,
+    marginTop: 8,
+  },
+  day: {
+    border: '1px solid #d4cbb8',
+    borderRadius: 4,
+    padding: '4px 6px',
+    fontSize: 11,
+    background: '#fff',
+  },
+  dayBest: { borderColor: '#2f6f4e', background: '#eef6f1' },
 };
+
+const SORT_OPTIONS: Array<{ id: OfferSortKey; label: string }> = [
+  { id: 'points', label: 'Fewest points' },
+  { id: 'cpp', label: 'Best cents/point' },
+  { id: 'taxes', label: 'Lowest taxes' },
+  { id: 'seats', label: 'Most seats' },
+  { id: 'program', label: 'Program A–Z' },
+];
+
+function FlexibleDates({ bundle }: { bundle: OverlayMatchBundle }) {
+  const [data, setData] = useState<FlexibleDateResult | null>(null);
+  const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [message, setMessage] = useState<string | null>(null);
+
+  const seg = bundle.hostItinerary.segments[0];
+  const origin = seg?.origin ?? '';
+  const destination = bundle.hostItinerary.segments.at(-1)?.destination ?? '';
+  const baseDate = String(seg?.dep_local ?? '').slice(0, 10);
+
+  const run = () => {
+    if (!origin || !destination || !baseDate) {
+      setState('error');
+      setMessage('This card has no usable route/date.');
+      return;
+    }
+    // Center a two-week window on the selected date.
+    const start = new Date(`${baseDate}T00:00:00`);
+    start.setDate(start.getDate() - 3);
+    const end = new Date(`${baseDate}T00:00:00`);
+    end.setDate(end.getDate() + 10);
+
+    setState('loading');
+    setMessage(null);
+    chrome.runtime.sendMessage(
+      {
+        type: 'afo.api.flexibleDates',
+        origin,
+        destination,
+        startDate: start.toISOString().slice(0, 10),
+        endDate: end.toISOString().slice(0, 10),
+        cabin: bundle.hostItinerary.cabin,
+      },
+      (res: ExtensionResponse) => {
+        if (res?.ok && 'flexibleDates' in res) {
+          setData(res.flexibleDates);
+          setState('idle');
+          return;
+        }
+        setState('error');
+        setMessage(res && 'error' in res ? res.error : 'Flexible date search failed.');
+      },
+    );
+  };
+
+  return (
+    <section style={styles.card}>
+      <h2 style={{ fontSize: 16, margin: 0 }}>Cheapest nearby dates</h2>
+      <p style={styles.muted}>
+        {origin || '???'} → {destination || '???'} · around {baseDate || 'unknown date'}
+      </p>
+      <button type="button" style={styles.btn} onClick={run} disabled={state === 'loading'}>
+        {state === 'loading' ? 'Checking dates…' : 'Check nearby dates'}
+      </button>
+      {message && <p style={styles.muted}>{message}</p>}
+      {data && (
+        <>
+          <p style={styles.muted}>
+            {data.best_date
+              ? `Cheapest: ${data.best_date} at ${data.best_points?.toLocaleString()} pts`
+              : 'No availability found in this window.'}
+          </p>
+          <div style={styles.grid}>
+            {data.days.map((d) => (
+              <div
+                key={d.departure_date}
+                style={{
+                  ...styles.day,
+                  ...(d.departure_date === data.best_date ? styles.dayBest : {}),
+                }}
+                title={d.program ? `${d.program} · ${d.offer_count} offer(s)` : 'No availability'}
+              >
+                <div>{d.departure_date.slice(5)}</div>
+                <strong>
+                  {d.cheapest_points == null
+                    ? '—'
+                    : `${Math.round(d.cheapest_points / 1000)}k`}
+                </strong>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
 
 function SidePanelApp() {
   const [selection, setSelection] = useState<OverlayMatchBundle | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sort, setSort] = useState<OfferSortKey>('points');
+  const [realOnly, setRealOnly] = useState(false);
+  const [maxPoints, setMaxPoints] = useState<string>('');
+  const [minSeats, setMinSeats] = useState<string>('');
+  const [program, setProgram] = useState<string>('');
 
   useEffect(() => {
     chrome.runtime.sendMessage({ type: 'afo.sidepanel.getSelection' }, (res: ExtensionResponse) => {
@@ -73,14 +218,16 @@ function SidePanelApp() {
   }
 
   const best = selection.best;
-  const ranked = selection.comparisons
-    .map((c) => ({
-      match: c.match,
-      offer: selection.offers.find((o) => o.offer_id === c.offer_id),
-    }))
-    .filter((x): x is { match: typeof x.match; offer: AwardOffer } => Boolean(x.offer))
-    .filter((x) => x.match.verdict !== 'NO_MATCH')
-    .sort((a, b) => a.offer.points - b.offer.points);
+  const allRows = buildOfferRows(selection.offers, selection.comparisons);
+  const programs = availablePrograms(allRows);
+  const ranked = filterAndSortOffers(allRows, selection.cashPrice, {
+    sort,
+    realDataOnly: realOnly,
+    programs: program ? [program] : [],
+    maxPoints: maxPoints ? Number(maxPoints) : null,
+    minSeats: minSeats ? Number(minSeats) : null,
+  });
+  const syntheticCount = allRows.filter((r) => r.offer.provider_id === 'mock').length;
 
   const cpp =
     best && selection.cashPrice != null
@@ -113,11 +260,99 @@ function SidePanelApp() {
         </p>
       )}
 
-      {ranked.map(({ offer, match }) => (
+      <div style={styles.controls}>
+        <label style={styles.control}>
+          Sort
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as OfferSortKey)}
+            style={{ font: 'inherit' }}
+          >
+            {SORT_OPTIONS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label style={styles.control}>
+          Program
+          <select
+            value={program}
+            onChange={(e) => setProgram(e.target.value)}
+            style={{ font: 'inherit' }}
+          >
+            <option value="">All</option>
+            {programs.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label style={styles.control}>
+          Max pts
+          <input
+            type="number"
+            min={0}
+            step={1000}
+            value={maxPoints}
+            onChange={(e) => setMaxPoints(e.target.value)}
+            style={styles.input}
+          />
+        </label>
+
+        <label style={styles.control}>
+          Min seats
+          <input
+            type="number"
+            min={0}
+            max={9}
+            value={minSeats}
+            onChange={(e) => setMinSeats(e.target.value)}
+            style={{ ...styles.input, width: 56 }}
+          />
+        </label>
+
+        <label style={styles.control} title="Hide synthetic mock inventory">
+          <input
+            type="checkbox"
+            checked={realOnly}
+            onChange={(e) => setRealOnly(e.target.checked)}
+          />
+          Real data only
+        </label>
+      </div>
+
+      <p style={styles.muted}>
+        Showing {ranked.length} of {allRows.length} option{allRows.length === 1 ? '' : 's'}
+        {syntheticCount > 0 && ` · ${syntheticCount} synthetic`}
+      </p>
+
+      {ranked.length === 0 && (
+        <p style={styles.muted}>
+          No options match these filters
+          {realOnly && syntheticCount === allRows.length
+            ? ' — every option here is synthetic mock inventory. Import real availability to see it.'
+            : '.'}
+        </p>
+      )}
+
+      {ranked.map(({ offer, match, programLabel: label, cppCents, isSynthetic }) => (
         <section key={offer.offer_id} style={styles.card}>
           <strong>
-            {offer.points.toLocaleString()} pts · {offer.program}
-          </strong>
+            {offer.points.toLocaleString()} pts · {label}
+          </strong>{' '}
+          <span style={{ ...styles.chip, ...(isSynthetic ? styles.synthetic : styles.real) }}>
+            {isSynthetic ? 'synthetic' : 'your data'}
+          </span>
+          <div style={styles.muted}>
+            + {offer.taxes_fees.toFixed(2)} {offer.tax_currency}
+            {offer.seats != null && ` · ${offer.seats} seat${offer.seats === 1 ? '' : 's'}`}
+            {cppCents != null && ` · ${cppCents.toFixed(2)}¢/pt`}
+          </div>
           <div style={styles.muted}>
             {offer.provider_display_name} · {offer.verification_status} · confidence{' '}
             {(match.confidence * 100).toFixed(0)}%
@@ -129,6 +364,8 @@ function SidePanelApp() {
           </p>
         </section>
       ))}
+
+      <FlexibleDates bundle={selection} />
 
       {cpp && (
         <section style={styles.card}>

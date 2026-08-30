@@ -43,13 +43,43 @@ export type ExtensionMessage =
       departureDate: string;
       cabin?: string;
     }
+  | {
+      type: 'afo.api.flexibleDates';
+      origin: string;
+      destination: string;
+      startDate: string;
+      endDate: string;
+      cabin?: string;
+    }
   | { type: 'afo.api.log'; event: string; details?: Record<string, unknown> }
   | { type: 'afo.sidepanel.open'; bundle: OverlayMatchBundle }
   | { type: 'afo.sidepanel.getSelection' }
   | { type: 'afo.apiOffline'; offline: boolean };
 
+export interface FlexibleDateCell {
+  departure_date: string;
+  cheapest_points: number | null;
+  taxes_fees: number | null;
+  program: string | null;
+  provider_id: string | null;
+  seats: number | null;
+  offer_count: number;
+}
+
+export interface FlexibleDateResult {
+  origin: string;
+  destination: string;
+  start_date: string;
+  end_date: string;
+  days: FlexibleDateCell[];
+  best_date: string | null;
+  best_points: number | null;
+  notes: string[];
+}
+
 export type ExtensionResponse =
   | { ok: true; phase?: number; shell?: boolean }
+  | { ok: true; flexibleDates: FlexibleDateResult }
   | { ok: true; healthy: boolean }
   | { ok: true; bundle: OverlayMatchBundle }
   | { ok: true; logged: boolean }
