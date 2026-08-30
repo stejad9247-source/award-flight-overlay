@@ -45,7 +45,7 @@ Leave the API running on `http://127.0.0.1:8791`. Confirm `GET http://127.0.0.1:
 ### Fail-closed
 
 - If you stop the API (`Ctrl+C` on `pnpm api:dev`), badges should disappear and a single bottom-right **API offline** chip may appear — no per-card error spam
-- Round-trip searches are out of scope for P3-T1; overlay should stay idle (check extension service worker logs / API client-logs for `round_trip_skipped` if exercised)
+- Round-trip searches badge **outbound** cards only. The side panel must hide CPP and explain that the cash price is a round-trip total. Check logs for `round_trip_outbound_only` (not `round_trip_skipped`)
 
 ## What not to expect
 

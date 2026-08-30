@@ -71,6 +71,7 @@ interface CachedMatch {
   hostItinerary: NormalizedItinerary;
   cashPrice: number | null;
   cashCurrency: string | null;
+  roundTrip: boolean;
   offers: AwardOffer[];
   comparisons: OverlayMatchBundle['comparisons'];
   notes: string[];
@@ -112,7 +113,7 @@ export class OverlayController {
   private matchCache = new Map<string, CachedMatch>();
   private offersCache: AwardOffer[] | null = null;
   private destroyed = false;
-  private roundTripSkipped = false;
+  private roundTripNoted = false;
   private inFlight = false;
   private pendingReschedule = false;
 
@@ -216,19 +217,19 @@ export class OverlayController {
   private async process(): Promise<ParseGoogleFlightsResult> {
     const parsed = parseGoogleFlightsDocument(this.doc, { expectResults: true });
 
-    if (isRoundTripPage(this.doc)) {
-      if (!this.roundTripSkipped) {
-        this.roundTripSkipped = true;
-        this.log('round_trip_skipped', {
-          message: 'Round-trip results not supported in P3-T1; overlay idle',
-        });
-      }
-      return parsed;
-    }
-
     if (parsed.status === 'EXTRACTION_FAILURE') {
       this.log('EXTRACTION_FAILURE', { message: parsed.message });
       return parsed;
+    }
+
+    const roundTrip = isRoundTripPage(this.doc);
+    if (roundTrip && !this.roundTripNoted) {
+      this.roundTripNoted = true;
+      this.log('round_trip_outbound_only', {
+        message:
+          'Round-trip page: matching the outbound date only. Cash is a round-trip total and is not used for CPP.',
+        returnDate: parsed.search.returnDate.value,
+      });
     }
 
     const origin = String(parsed.search.origin.value ?? '');
@@ -247,7 +248,7 @@ export class OverlayController {
     for (const i of idxs) {
       const el = parsed.cardElements[i];
       const extracted = parsed.itineraries[i];
-      await this.syncCard(el, extracted, parsed, origin, destination, departureDate);
+      await this.syncCard(el, extracted, parsed, origin, destination, departureDate, roundTrip);
     }
 
     return parsed;
@@ -260,6 +261,7 @@ export class OverlayController {
     origin: string,
     destination: string,
     departureDate: string,
+    roundTrip: boolean,
   ): Promise<void> {
     const phase = classifyCardPhase(extracted);
     const fp = itineraryFingerprint(extracted, phase, el);
@@ -313,8 +315,9 @@ export class OverlayController {
         key: fp,
         apiOffline: false,
         hostItinerary,
-        cashPrice: extracted.price.value,
+        cashPrice: roundTrip ? null : extracted.price.value,
         cashCurrency: extracted.currency.value,
+        roundTrip,
         offers: this.offersCache,
         comparisons: [],
         notes: ['skipped: outside stop/time window of cached offers'],
@@ -355,8 +358,9 @@ export class OverlayController {
       key: fp,
       apiOffline,
       hostItinerary,
-      cashPrice: extracted.price.value,
+      cashPrice: roundTrip ? null : extracted.price.value,
       cashCurrency: extracted.currency.value,
+      roundTrip,
       offers,
       comparisons,
       notes,
@@ -409,8 +413,9 @@ export class OverlayController {
       cardId: cached.cardId,
       phase: cached.phase,
       hostItinerary: cached.hostItinerary,
-      cashPrice: extracted.price.value,
+      cashPrice: cached.roundTrip ? null : extracted.price.value,
       cashCurrency: extracted.currency.value,
+      roundTrip: cached.roundTrip,
       offers: cached.offers,
       comparisons: cached.comparisons,
       best: { offer, match },

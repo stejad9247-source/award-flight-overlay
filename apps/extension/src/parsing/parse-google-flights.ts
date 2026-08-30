@@ -374,12 +374,22 @@ function extractSearch(doc: Document): ExtractedSearchContext {
     );
   }
 
+  const returnDate = fieldFrom(
+    doc,
+    GF_SELECTORS.searchContext.returnDateInput,
+    (el) => (el as HTMLInputElement).value || ariaOf(el) || textOf(el),
+  );
+
   return {
     origin: { ...origin, value: airportCode(origin.value) },
     destination: { ...destination, value: airportCode(destination.value) },
     departureDate: {
       ...departureDate,
       value: normalizeDepartureDate(departureDate.value),
+    },
+    returnDate: {
+      ...returnDate,
+      value: normalizeDepartureDate(returnDate.value),
     },
   };
 }
@@ -545,6 +555,7 @@ export function parseGoogleFlightsDocument(
   tally(layerBreakdown, 'origin', search.origin.layer);
   tally(layerBreakdown, 'destination', search.destination.layer);
   tally(layerBreakdown, 'departureDate', search.departureDate.layer);
+  tally(layerBreakdown, 'returnDate', search.returnDate.layer);
 
   const { cards, layer: cardLayer } = findCards(doc);
   if (cardLayer) tally(layerBreakdown, 'card', cardLayer);

@@ -10,6 +10,8 @@ export interface OverlayCardSnapshot {
   hostItinerary: NormalizedItinerary;
   cashPrice: number | null;
   cashCurrency: string | null;
+  /** True when the host search is round-trip; cash is not comparable to one-way awards. */
+  roundTrip?: boolean;
   airlineLabel: string | null;
   flightNumber: string | null;
   aircraft: string | null;
@@ -22,6 +24,8 @@ export interface OverlayMatchBundle {
   hostItinerary: NormalizedItinerary;
   cashPrice: number | null;
   cashCurrency: string | null;
+  /** True when the host search is round-trip; cash is not comparable to one-way awards. */
+  roundTrip?: boolean;
   offers: AwardOffer[];
   comparisons: Array<{ offer_id: string; match: MatchResult }>;
   best: { offer: AwardOffer; match: MatchResult } | null;

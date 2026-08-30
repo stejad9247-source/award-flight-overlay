@@ -23,7 +23,7 @@ Persistent memory for the autonomous delivery loop.
 
 | Item | Needs |
 |------|-------|
-| **Round-trip strategy** (P3-T2 remainder) | Captured round-trip fixture, plus a decision on round-trip cash price vs CPP. |
+| **Round-trip return leg** (P3-T2 remainder) | Human-captured RT fixture. Combined outbound+return award pricing is still out of scope (ADR-017). |
 
 ## Live verification (2026-08-29, JFK→LAX Sep 16)
 
@@ -47,6 +47,7 @@ Persistent memory for the autonomous delivery loop.
   - No background provider polling (compliance)
   - `real_data_only` ignores synthetic mock inventory
   - In-memory until P2-T5 persistence
+- [x] ADR-017: round-trip overlay is outbound-only; CPP hidden when cash is a RT total
 
 ## Test status
 
@@ -61,7 +62,7 @@ Persistent memory for the autonomous delivery loop.
 
 ## Known limitations
 
-- Round-trip GF results explicitly skipped (logged); one-way only until a fixture exists
+- Round-trip GF pages badge outbound only; CPP hidden (ADR-017). Return-leg matching needs a captured fixture
 - Watchlist and imports are in-memory and vanish on API restart
 - True 24h same-URL selector stability pair still outstanding
 - Metro city-only form fields may lack IATA; host segments used as fallback
@@ -71,7 +72,7 @@ Persistent memory for the autonomous delivery loop.
 
 ## Deferred / next
 
-1. **P3-T2 remainder:** round-trip support once a real fixture is captured; needs a cash-vs-CPP decision
+1. **P3-T2 remainder:** return-leg matching once a human captures a RT fixture (ADR-017 covers outbound)
 2. **P2-T5 / P2-T7:** persist searches, imports, and watches; export/delete hooks
 3. Do **not** auto-expand cards or broaden host permissions
 4. Do **not** implement point.me via session cookies — blocked by ADR-009 / ADR-016

@@ -12,6 +12,7 @@ export interface ExtractedSearchContext {
   origin: FieldExtraction;
   destination: FieldExtraction;
   departureDate: FieldExtraction;
+  returnDate: FieldExtraction;
 }
 
 export interface ExtractedFlightCard {

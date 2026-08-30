@@ -253,6 +253,12 @@ function SidePanelApp() {
         Phase {selection.phase === 'EXPANDED_PARSED' ? 'expanded' : 'collapsed'} · all figures
         estimated
       </p>
+      {selection.roundTrip && (
+        <div style={styles.warn}>
+          Round-trip search: awards are matched to the outbound flight only. The Google Flights
+          cash price is a round-trip total, so cents-per-point is hidden.
+        </div>
+      )}
       {selection.displayVerdict && (
         <p>
           <span style={styles.badge}>{selection.displayVerdict}</span>

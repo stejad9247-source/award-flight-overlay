@@ -153,6 +153,18 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
 - **Alternative offered:** award coverage comes from seats.aero (ADR-015) and manual import (Mode B), which accepts user-exported data the user is entitled to.
 - **Revisit when:** point.me publishes a developer API, or the user obtains written authorization from point.me.
 
+## ADR-017: Round-trip overlay is outbound-only
+
+- **Status:** Accepted (2026-08-30)
+- **Context:** Google Flights round-trip results show outbound cards first. Each card's cash is a **round-trip total**, not an outbound fare. There is no captured live RT fixture (ADR-003 forbids automated capture), and combining one-way award points with RT cash would invent a CPP.
+- **Decision:**
+  - Detect round-trip from search controls only (filled Return input or selected trip-type), not page body text.
+  - Match and badge **outbound** cards against a one-way award search for the outbound date. Do not stay idle.
+  - Set `cashPrice` to `null` on the side-panel bundle so CPP is not computed from a RT total.
+  - Log `round_trip_outbound_only` once per page. Do not log `round_trip_skipped`.
+  - Return-leg matching and combined RT award pricing stay out of scope until a human-captured RT fixture exists and a return-leg UI is designed.
+- **Consequences:** Users see outbound award estimates on RT searches. They are not told a cents-per-point figure. Combined outbound+return award shopping is still a later task.
+
 ---
 
 ## Decision log index
@@ -175,3 +187,4 @@ Format: short ADRs. Status = Proposed | Accepted | Superseded | Rejected.
 | ADR-014 | Expansion-upgrade reduced-fields overlay | Accepted |
 | ADR-015 | seats.aero Partner API as first live provider | Rejected (paid plan required) |
 | ADR-016 | point.me stays blocked (no official API) | Accepted |
+| ADR-017 | Round-trip overlay is outbound-only | Accepted |

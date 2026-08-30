@@ -207,7 +207,7 @@ describe('OverlayController badge rendering', () => {
     controller.destroy();
   });
 
-  it('stays idle on round-trip results', async () => {
+  it('badges outbound cards on round-trip pages without using round-trip cash for CPP', async () => {
     const doc = new DOMParser().parseFromString(
       `<!doctype html><html><body>
         <section data-afo-search role="search">
@@ -222,25 +222,60 @@ describe('OverlayController badge rendering', () => {
             <div data-afo-arr-time aria-label="Arrival time: 11:00 AM.">11:00 AM</div>
             <div data-afo-airline aria-label="Airline Delta">Delta</div>
             <div data-afo-stops aria-label="Nonstop flight.">Nonstop</div>
-            <div data-afo-price aria-label="179 US dollars">$179</div>
+            <div data-afo-price aria-label="479 US dollars">$479</div>
           </li>
         </ul></section>
       </body></html>`,
       'text/html',
     );
     const logged: string[] = [];
+    let opened: { cashPrice: number | null; roundTrip?: boolean } | null = null;
     const controller = new OverlayController({
       document: doc,
       debounceMs: 0,
-      onOpenSidePanel: () => undefined,
-      log: (event) => logged.push(event),
-      fetchMatch: async () => {
-        throw new Error('round-trip must not reach the API');
+      onOpenSidePanel: (bundle) => {
+        opened = { cashPrice: bundle.cashPrice, roundTrip: bundle.roundTrip };
       },
+      log: (event) => logged.push(event),
+      fetchMatch: async () => ({
+        offers: [
+          {
+            ...baseOffer,
+            segments: [
+              {
+                origin: 'JFK',
+                destination: 'LAX',
+                dep_local: '2026-09-16T08:00:00',
+                arr_local: '2026-09-16T11:00:00',
+                marketing_carrier: 'DL',
+                operating_carrier: 'DL',
+                flight_number: null,
+              },
+            ],
+          },
+        ],
+        comparisons: [
+          {
+            offer_id: 'o1',
+            match: {
+              verdict: 'POSSIBLE_MATCH',
+              confidence: 0.6,
+              explanation: 'outbound window',
+              signals: [],
+            },
+          },
+        ],
+        notes: [],
+        apiOffline: false,
+      }),
     });
     await controller.runOnce();
-    expect(logged).toContain('round_trip_skipped');
-    expect(doc.querySelectorAll(`[${BADGE_ATTR}]`).length).toBe(0);
+    expect(logged).toContain('round_trip_outbound_only');
+    expect(logged).not.toContain('round_trip_skipped');
+    const badge = doc.querySelector(`[${BADGE_ATTR}]`);
+    expect(badge).toBeTruthy();
+    (badge as HTMLElement).click();
+    expect(opened).toEqual({ cashPrice: null, roundTrip: true });
     controller.destroy();
   });
 

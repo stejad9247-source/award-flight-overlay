@@ -59,6 +59,32 @@ describe('parseGoogleFlightsHtml (synthetic samples)', () => {
     expect(first.aircraft.value).toBeNull();
     expect(first.expanded).toBe(false);
     expect(parsed.layerBreakdown.departureTime?.aria).toBeGreaterThan(0);
+    expect(parsed.search.returnDate.value).toBeNull();
+  });
+
+  it('extracts a return date from a filled Return input', () => {
+    const parsed = parseGoogleFlightsHtml(
+      `<!doctype html><html><body>
+        <section data-afo-search>
+          <input aria-label="Where from?" value="JFK" />
+          <input aria-label="Where to?" value="LAX" />
+          <input aria-label="Departure date" value="2026-09-16" />
+          <input aria-label="Return" value="2026-09-20" />
+        </section>
+        <section data-afo-results><ul role="list">
+          <li data-afo-flight-card aria-expanded="false">
+            <div aria-label="Departure time: 8:00 AM.">8:00 AM</div>
+            <div aria-label="Arrival time: 11:00 AM.">11:00 AM</div>
+            <div aria-label="Airline Delta">Delta</div>
+            <div aria-label="Nonstop flight.">Nonstop</div>
+            <div aria-label="479 US dollars">$479</div>
+          </li>
+        </ul></section>
+      </body></html>`,
+      { expectResults: true },
+    );
+    expect(parsed.status).toBe('ok');
+    expect(parsed.search.returnDate.value).toBe('2026-09-20');
   });
 
   it('extracts expanded-only flight number and aircraft', () => {
