@@ -63,9 +63,10 @@ describe('offer rows', () => {
   });
 
   it('ignores comparisons with no matching offer', () => {
-    const rows = buildOfferRows([offer({ offer_id: 'a' })], [
-      { offer_id: 'ghost', match: possible },
-    ]);
+    const rows = buildOfferRows(
+      [offer({ offer_id: 'a' })],
+      [{ offer_id: 'ghost', match: possible }],
+    );
     expect(rows).toEqual([]);
   });
 });
@@ -103,7 +104,13 @@ describe('sorting', () => {
   const rows = rowsFor([
     offer({ offer_id: 'cheap', points: 10000, taxes_fees: 90, seats: 1, program: 'flying_blue' }),
     offer({ offer_id: 'mid', points: 20000, taxes_fees: 5, seats: 4, program: 'aa_aadvantage' }),
-    offer({ offer_id: 'dear', points: 40000, taxes_fees: 50, seats: 2, program: 'united_mileageplus' }),
+    offer({
+      offer_id: 'dear',
+      points: 40000,
+      taxes_fees: 50,
+      seats: 2,
+      program: 'united_mileageplus',
+    }),
   ]);
 
   it('defaults to cheapest points first', () => {
@@ -115,19 +122,15 @@ describe('sorting', () => {
   });
 
   it('sorts by lowest taxes', () => {
-    expect(filterAndSortOffers(rows, null, { sort: 'taxes' }).map((r) => r.offer.offer_id)).toEqual([
-      'mid',
-      'dear',
-      'cheap',
-    ]);
+    expect(filterAndSortOffers(rows, null, { sort: 'taxes' }).map((r) => r.offer.offer_id)).toEqual(
+      ['mid', 'dear', 'cheap'],
+    );
   });
 
   it('sorts most seats first', () => {
-    expect(filterAndSortOffers(rows, null, { sort: 'seats' }).map((r) => r.offer.offer_id)).toEqual([
-      'mid',
-      'dear',
-      'cheap',
-    ]);
+    expect(filterAndSortOffers(rows, null, { sort: 'seats' }).map((r) => r.offer.offer_id)).toEqual(
+      ['mid', 'dear', 'cheap'],
+    );
   });
 
   it('sorts best cents-per-point first and sinks unknown CPP', () => {
@@ -142,13 +145,9 @@ describe('sorting', () => {
 
   it('sorts alphabetically by display label, not by program id', () => {
     // "Air France/KLM Flying Blue" < "American AAdvantage" < "United MileagePlus"
-    expect(
-      filterAndSortOffers(rows, null, { sort: 'program' }).map((r) => r.programLabel),
-    ).toEqual([
-      'Air France/KLM Flying Blue',
-      'American AAdvantage',
-      'United MileagePlus',
-    ]);
+    expect(filterAndSortOffers(rows, null, { sort: 'program' }).map((r) => r.programLabel)).toEqual(
+      ['Air France/KLM Flying Blue', 'American AAdvantage', 'United MileagePlus'],
+    );
   });
 });
 
@@ -165,9 +164,9 @@ describe('filters', () => {
   });
 
   it('requires a minimum seat count', () => {
-    expect(
-      filterAndSortOffers(rows, null, { minSeats: 3 }).map((r) => r.offer.offer_id),
-    ).toEqual(['b']);
+    expect(filterAndSortOffers(rows, null, { minSeats: 3 }).map((r) => r.offer.offer_id)).toEqual([
+      'b',
+    ]);
   });
 
   it('restricts to selected programs', () => {

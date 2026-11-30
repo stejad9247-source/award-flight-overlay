@@ -43,10 +43,7 @@ const PROGRAM_LABELS: Record<string, string> = {
 
 export function programLabel(program: string): string {
   return (
-    PROGRAM_LABELS[program] ??
-    program
-      .replace(/_/g, ' ')
-      .replace(/\b\w/g, (c) => c.toUpperCase())
+    PROGRAM_LABELS[program] ?? program.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
   );
 }
 

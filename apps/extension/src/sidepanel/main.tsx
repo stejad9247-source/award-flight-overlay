@@ -179,9 +179,7 @@ function FlexibleDates({ bundle }: { bundle: OverlayMatchBundle }) {
               >
                 <div>{d.departure_date.slice(5)}</div>
                 <strong>
-                  {d.cheapest_points == null
-                    ? '—'
-                    : `${Math.round(d.cheapest_points / 1000)}k`}
+                  {d.cheapest_points == null ? '—' : `${Math.round(d.cheapest_points / 1000)}k`}
                 </strong>
               </div>
             ))}
@@ -255,8 +253,8 @@ function SidePanelApp() {
       </p>
       {selection.roundTrip && (
         <div style={styles.warn}>
-          Round-trip search: awards are matched to the outbound flight only. The Google Flights
-          cash price is a round-trip total, so cents-per-point is hidden.
+          Round-trip search: awards are matched to the outbound flight only. The Google Flights cash
+          price is a round-trip total, so cents-per-point is hidden.
         </div>
       )}
       {selection.displayVerdict && (

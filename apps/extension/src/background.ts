@@ -24,11 +24,11 @@ const API_BASE = assertLocalApiBase(DEFAULT_API_BASE);
 const SELECTION_KEY = 'afo.sidepanel.selection';
 const SEARCH_CACHE_TTL_MS = 60_000;
 
-const searchCache = new Map<
+const searchCache = new Map<string, { expires: number; offers: AwardOffer[]; notes: string[] }>();
+const matchCache = new Map<
   string,
-  { expires: number; offers: AwardOffer[]; notes: string[] }
+  { expires: number; comparisons: MatchCompareResponse['results'] }
 >();
-const matchCache = new Map<string, { expires: number; comparisons: MatchCompareResponse['results'] }>();
 
 chrome.runtime.onInstalled.addListener(() => {
   if (chrome.sidePanel?.setPanelBehavior) {

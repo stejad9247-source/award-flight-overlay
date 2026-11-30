@@ -102,7 +102,9 @@ export function clockMinutesFromDisplay(raw: string | null | undefined): number 
   if (!raw) return null;
   const iso = clockMinutesFromIso(String(raw));
   if (iso != null) return iso;
-  const m = String(raw).match(/(\d{1,2}):(\d{2})\s*([AP])\.?M\.?/i) ?? String(raw).match(/(\d{1,2}):(\d{2})(?!\d)/);
+  const m =
+    String(raw).match(/(\d{1,2}):(\d{2})\s*([AP])\.?M\.?/i) ??
+    String(raw).match(/(\d{1,2}):(\d{2})(?!\d)/);
   if (!m) return null;
   let h = Number(m[1]);
   const min = Number(m[2]);

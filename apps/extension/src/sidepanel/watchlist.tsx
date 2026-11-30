@@ -50,9 +50,7 @@ const styles: Record<string, CSSProperties> = {
   wide: { gridColumn: '1 / -1' },
 };
 
-function send<T extends ExtensionResponse>(
-  message: Record<string, unknown>,
-): Promise<T> {
+function send<T extends ExtensionResponse>(message: Record<string, unknown>): Promise<T> {
   return new Promise((resolve) => {
     chrome.runtime.sendMessage(message, (res: T) => resolve(res));
   });
@@ -143,7 +141,9 @@ export function Watchlist({ bundle }: { bundle: OverlayMatchBundle | null }) {
     const res = await send<ExtensionResponse>({ type: 'afo.api.watch.create', watch: payload });
     setBusy(false);
     if (res?.ok && 'watch' in res) {
-      setMessage(`Watching ${res.watch.origin}→${res.watch.destination}. Check when you want an update.`);
+      setMessage(
+        `Watching ${res.watch.origin}→${res.watch.destination}. Check when you want an update.`,
+      );
       await refresh();
       return;
     }
@@ -294,13 +294,8 @@ export function Watchlist({ bundle }: { bundle: OverlayMatchBundle | null }) {
       {watches.map((w) => {
         const ev = evaluations[w.watch_id];
         return (
-          <div
-            key={w.watch_id}
-            style={{ ...styles.row, ...(ev?.triggered ? styles.hit : {}) }}
-          >
-            <strong>
-              {w.label || `${w.origin}→${w.destination}`}
-            </strong>
+          <div key={w.watch_id} style={{ ...styles.row, ...(ev?.triggered ? styles.hit : {}) }}>
+            <strong>{w.label || `${w.origin}→${w.destination}`}</strong>
             <div style={styles.muted}>
               {w.origin}→{w.destination} · {w.start_date}–{w.end_date}
               {w.max_points != null && ` · ≤${w.max_points.toLocaleString()} pts`}

@@ -179,10 +179,9 @@ describe('card phase machine', () => {
     expect(timesWithinCollapsedWindow('8:00 AM', '2026-09-16T08:00:00')).toBe(true);
     expect(timesWithinCollapsedWindow('6:00 AM', null)).toBe(false);
     expect(
-      offerPlausibleForHost(
-        { segments: [{ dep_local: '2026-09-16T06:00:00' }] },
-        [{ segments: [{ dep_local: '2026-09-16T08:00:00' }] }],
-      ),
+      offerPlausibleForHost({ segments: [{ dep_local: '2026-09-16T06:00:00' }] }, [
+        { segments: [{ dep_local: '2026-09-16T08:00:00' }] },
+      ]),
     ).toBe(false);
   });
 
@@ -197,9 +196,9 @@ describe('card phase machine', () => {
     const glued = document.createElement('li');
     glued.append('6:00 AM8:59 AM JetBlue');
     expect(cardDepartureClock(extracted, glued)).toMatch(/6:00\s*AM/i);
-    expect(timesWithinCollapsedWindow(cardDepartureClock(extracted, li), '2026-09-16T08:00:00')).toBe(
-      false,
-    );
+    expect(
+      timesWithinCollapsedWindow(cardDepartureClock(extracted, li), '2026-09-16T08:00:00'),
+    ).toBe(false);
 
     const live = document.createElement('li');
     live.innerHTML =
@@ -212,7 +211,10 @@ describe('card phase machine', () => {
 
 describe('round-trip detection', () => {
   function docFrom(body: string): Document {
-    return new DOMParser().parseFromString(`<!doctype html><html><body>${body}</body></html>`, 'text/html');
+    return new DOMParser().parseFromString(
+      `<!doctype html><html><body>${body}</body></html>`,
+      'text/html',
+    );
   }
 
   it('treats a one-way page as one-way even when the type control lists both options', () => {
